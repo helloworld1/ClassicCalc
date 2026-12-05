@@ -15,6 +15,7 @@
     <string name="Sound">Ton</string>
     <string name="Swap_Decimal_Separator">Dezimaltrennzeichen wechseln</string>
     <string name="Vibration">Vibration</string>
+    <string name="Key_Trigger">Tastenauslösung</string>
     <string name="About_App">Über %1$s</string>
     <string name="Version_Name">Version</string>
     <string name="Version_Code">Versionscode</string>

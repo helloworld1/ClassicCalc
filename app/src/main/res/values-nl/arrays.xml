@@ -11,6 +11,10 @@
         <item>Gemiddeld</item>
         <item>Hoog</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>Bij loslaten</item>
+        <item>Bij indrukken</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>Systeem</item>
         <item>Liggend vergrendelen</item>

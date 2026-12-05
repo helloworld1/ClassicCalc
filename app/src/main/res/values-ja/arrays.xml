@@ -11,6 +11,10 @@
         <item>中</item>
         <item>強</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>離した時</item>
+        <item>押した時</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>システム</item>
         <item>横画面に固定</item>

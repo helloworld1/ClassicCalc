@@ -15,6 +15,7 @@
     <string name="Sound">Geluid</string>
     <string name="Swap_Decimal_Separator">Decimaalteken omwisselen</string>
     <string name="Vibration">Trilling</string>
+    <string name="Key_Trigger">Toetsactivering</string>
     <string name="About_App">Over %1$s</string>
     <string name="Version_Name">Versie</string>
     <string name="Version_Code">Versiecode</string>

@@ -53,6 +53,7 @@ public class Calculator extends Activity {
     DisplayMetrics displayMetrics = new DisplayMetrics();
     boolean isSoundEnabled = false;
     int vibrationLevel = 1;
+    int keyTriggerMode = SettingsActivity.KEY_TRIGGER_ON_RELEASE;
 
     @SuppressLint({"HandlerLeak"})
     Handler lcdUpdateHandler = new LcdUpdateHandler();
@@ -465,6 +466,10 @@ public class Calculator extends Activity {
         return getSharedPreferences(SettingsActivity.PREFS_NAME, 0).getBoolean("AlwaysOn", false);
     }
 
+    boolean isTriggerOnPress() {
+        return this.keyTriggerMode == SettingsActivity.KEY_TRIGGER_ON_PRESS;
+    }
+
     void applyAlwaysOnSetting(boolean enabled) {
         if (enabled) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -534,6 +539,7 @@ public class Calculator extends Activity {
         ensureActiveModeBridge();
         this.isSoundEnabled = preferences.getBoolean("Sound", false);
         this.vibrationLevel = SettingsActivity.readVibrationLevel(preferences);
+        this.keyTriggerMode = SettingsActivity.readKeyTriggerMode(preferences);
         getWindowManager().getDefaultDisplay().getMetrics(this.displayMetrics);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         updateStatusBarForOrientation();
@@ -623,6 +629,7 @@ public class Calculator extends Activity {
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
         }
         this.vibrationLevel = SettingsActivity.readVibrationLevel(preferences);
+        this.keyTriggerMode = SettingsActivity.readKeyTriggerMode(preferences);
 
         CalculatorMode savedMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
         if (savedMode != this.calculatorMode) {

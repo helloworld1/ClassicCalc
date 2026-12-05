@@ -11,6 +11,10 @@
         <item>中</item>
         <item>高</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>松开时</item>
+        <item>按下时</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>跟随系统</item>
         <item>锁定横屏</item>

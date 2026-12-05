@@ -11,6 +11,10 @@
         <item>Medium</item>
         <item>High</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>On release</item>
+        <item>On press</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>System</item>
         <item>Lock Landscape</item>

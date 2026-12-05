@@ -37,6 +37,7 @@ public class KeypadInput {
 
     boolean isHardwareKeyPressed = false;
     boolean isLogoPressed = false;
+    boolean isActiveKeyTriggered = false;
     int activeKeyIndex = -1;
     KeyState keyState = KeyState.IDLE;
     Rect landscapeLogoRect = new Rect();
@@ -321,11 +322,21 @@ public class KeypadInput {
                     if (!keypadInput.isHardwareKeyPressed) {
                         keypadInput.showKeyPressedFeedback(keypadInput.landscapeKeyRects[mappedKeyIndex], mappedKeyIndex);
                         keypadInput.isHardwareKeyPressed = true;
+                        keypadInput.isActiveKeyTriggered = false;
+                        if (keypadInput.calculatorActivity.isTriggerOnPress()) {
+                            keypadInput.isActiveKeyTriggered = true;
+                            keypadInput.triggerActiveKey();
+                        }
                     }
                 } else if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
                     keypadInput.clearKeyHighlight();
                     keypadInput.isHardwareKeyPressed = false;
-                    keypadInput.registerActiveKey();
+                    if (!keypadInput.isActiveKeyTriggered) {
+                        keypadInput.registerActiveKey();
+                    } else {
+                        keypadInput.activeKeyIndex = -1;
+                        keypadInput.isActiveKeyTriggered = false;
+                    }
                 }
             }
             return false;
@@ -344,29 +355,47 @@ public class KeypadInput {
                 keypadInput.touchX = motionEvent.getX();
                 keypadInput.touchY = motionEvent.getY();
                 keypadInput.activeKeyIndex = -1;
+                keypadInput.isActiveKeyTriggered = false;
                 keypadInput.isLogoPressed = false;
+                boolean triggerOnPress = keypadInput.calculatorActivity.isTriggerOnPress();
                 if (!keypadInput.calculatorActivity.isLandscape()) {
                     if (keypadInput.isTouchInside(keypadInput.portraitLogoRect)) {
-                        keypadInput.isLogoPressed = true;
                         keypadInput.playClickSound();
                         keypadInput.triggerVibration();
+                        if (triggerOnPress) {
+                            keypadInput.calculatorActivity.openSettingsScreen();
+                        } else {
+                            keypadInput.isLogoPressed = true;
+                        }
                     } else {
                         for (int keyIndex = 0; keyIndex < keypadInput.portraitKeyRects.length; keyIndex++) {
                             if (keypadInput.isTouchInside(keypadInput.portraitKeyRects[keyIndex])) {
                                 keypadInput.showKeyPressedFeedback(keypadInput.portraitKeyRects[keyIndex], keyIndex);
+                                if (triggerOnPress) {
+                                    keypadInput.isActiveKeyTriggered = true;
+                                    keypadInput.triggerActiveKey();
+                                }
                                 break;
                             }
                         }
                     }
                 } else {
                     if (keypadInput.isTouchInside(keypadInput.landscapeLogoRect)) {
-                        keypadInput.isLogoPressed = true;
                         keypadInput.playClickSound();
                         keypadInput.triggerVibration();
+                        if (triggerOnPress) {
+                            keypadInput.calculatorActivity.openSettingsScreen();
+                        } else {
+                            keypadInput.isLogoPressed = true;
+                        }
                     } else {
                         for (int keyIndex = 0; keyIndex < keypadInput.landscapeKeyRects.length; keyIndex++) {
                             if (keypadInput.isTouchInside(keypadInput.landscapeKeyRects[keyIndex])) {
                                 keypadInput.showKeyPressedFeedback(keypadInput.landscapeKeyRects[keyIndex], keyIndex);
+                                if (triggerOnPress) {
+                                    keypadInput.isActiveKeyTriggered = true;
+                                    keypadInput.triggerActiveKey();
+                                }
                                 break;
                             }
                         }
@@ -388,6 +417,7 @@ public class KeypadInput {
                     if (!keypadInput.isTouchInside(activeRect)) {
                         keypadInput.clearKeyHighlight();
                         keypadInput.activeKeyIndex = -1;
+                        keypadInput.isActiveKeyTriggered = false;
                     }
                 }
             } else if (action == MotionEvent.ACTION_UP) {
@@ -404,11 +434,16 @@ public class KeypadInput {
                 }
                 keypadInput.clearKeyHighlight();
                 if (keypadInput.activeKeyIndex != -1) {
-                    Rect activeRect = keypadInput.getActiveKeyRect(keypadInput.activeKeyIndex);
-                    if (keypadInput.isTouchInside(activeRect)) {
-                        keypadInput.registerActiveKey();
+                    if (!keypadInput.isActiveKeyTriggered) {
+                        Rect activeRect = keypadInput.getActiveKeyRect(keypadInput.activeKeyIndex);
+                        if (keypadInput.isTouchInside(activeRect)) {
+                            keypadInput.registerActiveKey();
+                        } else {
+                            keypadInput.activeKeyIndex = -1;
+                        }
                     } else {
                         keypadInput.activeKeyIndex = -1;
+                        keypadInput.isActiveKeyTriggered = false;
                     }
                 }
             } else if (action == MotionEvent.ACTION_CANCEL) {
@@ -784,17 +819,25 @@ public class KeypadInput {
         invalidateHighlightBounds();
     }
 
-    private void registerActiveKey() {
+    private void triggerActiveKey() {
         if (this.activeKeyIndex != -1) {
             handleKeyDown();
             handleKeyUp();
+        }
+    }
+
+    private void registerActiveKey() {
+        if (this.activeKeyIndex != -1) {
+            triggerActiveKey();
             this.activeKeyIndex = -1;
+            this.isActiveKeyTriggered = false;
         }
     }
 
     public void releaseActiveKey() {
         this.isLogoPressed = false;
         this.isHardwareKeyPressed = false;
+        this.isActiveKeyTriggered = false;
         if (this.activeKeyIndex != -1) {
             this.activeKeyIndex = -1;
             clearKeyHighlight();

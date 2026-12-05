@@ -255,6 +255,47 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
+                android:id="@+id/LinearLayoutKeyTrigger"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="56.0dp"
+                android:paddingLeft="16.0dp"
+                android:paddingRight="10.0dp">
+
+                <TextView
+                    android:id="@+id/TextViewKeyTrigger"
+                    android:layout_width="0.0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginTop="8.0dp"
+                    android:layout_marginBottom="8.0dp"
+                    android:layout_weight="1.0"
+                    android:text="@string/Key_Trigger"
+                    android:textColor="@color/settings_text_primary"
+                    android:textSize="17.0sp" />
+
+                <Spinner
+                    android:id="@+id/keyTriggerSpinner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4.0dp"
+                    android:layout_marginBottom="4.0dp"
+                    android:backgroundTint="@color/settings_accent"
+                    android:gravity="right|center_vertical"
+                    android:minHeight="48.0dp"
+                    android:popupBackground="@drawable/settings_popup_bg" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1.0dp"
+                android:background="@color/settings_divider" />
+
+            <LinearLayout
                 android:id="@id/LinearLayout044"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

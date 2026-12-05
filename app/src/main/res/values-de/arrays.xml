@@ -11,6 +11,10 @@
         <item>Mittel</item>
         <item>Hoch</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>Beim Loslassen</item>
+        <item>Beim Drücken</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>System</item>
         <item>Querformat sperren</item>

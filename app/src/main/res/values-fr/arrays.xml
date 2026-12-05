@@ -11,6 +11,10 @@
         <item>Moyen</item>
         <item>Fort</item>
     </string-array>
+    <string-array name="key_trigger_array">
+        <item>Au relâchement</item>
+        <item>À l\'appui</item>
+    </string-array>
     <string-array name="orientation_array">
         <item>Système</item>
         <item>Verrouiller en paysage</item>

@@ -45,13 +45,18 @@ public class SettingsActivity extends Activity
 
     static final String PREFS_NAME = "CalcSettings";
     static final String PREF_PENDING_RESET = "PendingReset";
+    static final String PREF_KEY_TRIGGER = "KeyTrigger";
+    static final int KEY_TRIGGER_ON_RELEASE = 0;
+    static final int KEY_TRIGGER_ON_PRESS = 1;
 
     private CalculatorMode currentMode = CalculatorMode.CC_12C;
     private int vibrationLevel = 1;
+    private int keyTriggerMode = KEY_TRIGGER_ON_RELEASE;
     private Vibrator vibrator;
 
     private Spinner modeSpinner;
     private Spinner vibrationSpinner;
+    private Spinner keyTriggerSpinner;
     private Spinner orientationSpinner;
     private Switch alwaysOnSwitch;
     private Switch soundSwitch;
@@ -78,6 +83,11 @@ public class SettingsActivity extends Activity
             return preferences.getBoolean("Vibration", false) ? 2 : 0;
         }
         return 1;
+    }
+
+    static int readKeyTriggerMode(SharedPreferences preferences) {
+        int mode = preferences.getInt(PREF_KEY_TRIGGER, KEY_TRIGGER_ON_RELEASE);
+        return mode == KEY_TRIGGER_ON_PRESS ? KEY_TRIGGER_ON_PRESS : KEY_TRIGGER_ON_RELEASE;
     }
 
     static int readOrientationMode(SharedPreferences preferences) {
@@ -306,6 +316,7 @@ public class SettingsActivity extends Activity
         SharedPreferences preferences = getSharedPreferences(PREFS_NAME, 0);
         this.currentMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
         this.vibrationLevel = readVibrationLevel(preferences);
+        this.keyTriggerMode = readKeyTriggerMode(preferences);
 
         applySavedOrientation(preferences);
         applyAlwaysOnSetting(preferences.getBoolean("AlwaysOn", false));
@@ -336,6 +347,12 @@ public class SettingsActivity extends Activity
                 createSpinnerAdapter(this.vibrationSpinner, R.array.vibration_array));
         this.vibrationSpinner.setSelection(this.vibrationLevel, false);
         this.vibrationSpinner.setOnItemSelectedListener(this);
+
+        this.keyTriggerSpinner = (Spinner) findViewById(R.id.keyTriggerSpinner);
+        this.keyTriggerSpinner.setAdapter(
+                createSpinnerAdapter(this.keyTriggerSpinner, R.array.key_trigger_array));
+        this.keyTriggerSpinner.setSelection(this.keyTriggerMode, false);
+        this.keyTriggerSpinner.setOnItemSelectedListener(this);
 
         this.alwaysOnSwitch = (Switch) findViewById(R.id.spinner1);
         this.soundSwitch = (Switch) findViewById(R.id.mySound);
@@ -396,6 +413,16 @@ public class SettingsActivity extends Activity
                 @Override
                 public void onClick(View v) {
                     SettingsActivity.this.vibrationSpinner.performClick();
+                }
+            });
+        }
+
+        View keyTriggerRow = findViewById(R.id.LinearLayoutKeyTrigger);
+        if (keyTriggerRow != null) {
+            keyTriggerRow.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    SettingsActivity.this.keyTriggerSpinner.performClick();
                 }
             });
         }
@@ -485,6 +512,14 @@ public class SettingsActivity extends Activity
             this.vibrationLevel = position;
             preferences.edit().putInt("VibrationLevel", position).commit();
             triggerVibrationForLevel(this.vibrator, position);
+            return;
+        }
+        if (parent == this.keyTriggerSpinner) {
+            if (position == this.keyTriggerMode) {
+                return;
+            }
+            this.keyTriggerMode = position;
+            preferences.edit().putInt(PREF_KEY_TRIGGER, position).commit();
         }
     }
 
@@ -635,6 +670,7 @@ public class SettingsActivity extends Activity
         editor.putInt("LockView", ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         editor.putInt("OrientationMode", 2);
         editor.putInt("VibrationLevel", 1);
+        editor.putInt(PREF_KEY_TRIGGER, KEY_TRIGGER_ON_RELEASE);
         editor.putInt("Timeout", 0);
         editor.putBoolean(PREF_PENDING_RESET, true);
         editor.commit();
