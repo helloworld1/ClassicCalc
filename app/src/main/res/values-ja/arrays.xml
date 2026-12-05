@@ -20,6 +20,10 @@
         <item>横画面に固定</item>
         <item>自動</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>ピリオド (1,234.56)</item>
+        <item>カンマ (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>デフォルト</item>
         <item>5 分</item>

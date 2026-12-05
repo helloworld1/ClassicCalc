@@ -20,6 +20,10 @@
         <item>Lock Landscape</item>
         <item>Auto</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Dot (1,234.56)</item>
+        <item>Comma (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Default</item>
         <item>5 Min</item>

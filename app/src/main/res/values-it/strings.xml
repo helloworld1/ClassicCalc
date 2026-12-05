@@ -13,7 +13,7 @@
     <string name="Always_On">Sempre attivo</string>
     <string name="Sleep">Sempre attivo</string>
     <string name="Sound">Suoni</string>
-    <string name="Swap_Decimal_Separator">Cambia separatore decimali</string>
+    <string name="Decimal_Separator">Separatore decimale</string>
     <string name="Vibration">Vibrazione</string>
     <string name="Key_Trigger">Attivazione tasti</string>
     <string name="About_App">Informazioni su %1$s</string>

@@ -48,19 +48,22 @@ public class SettingsActivity extends Activity
     static final String PREF_KEY_TRIGGER = "KeyTrigger";
     static final int KEY_TRIGGER_ON_RELEASE = 0;
     static final int KEY_TRIGGER_ON_PRESS = 1;
+    static final int DECIMAL_SEP_DOT = 0;
+    static final int DECIMAL_SEP_COMMA = 1;
 
     private CalculatorMode currentMode = CalculatorMode.CC_12C;
     private int vibrationLevel = 1;
     private int keyTriggerMode = KEY_TRIGGER_ON_RELEASE;
+    private int decimalSeparatorIndex = DECIMAL_SEP_DOT;
     private Vibrator vibrator;
 
     private Spinner modeSpinner;
     private Spinner vibrationSpinner;
     private Spinner keyTriggerSpinner;
     private Spinner orientationSpinner;
+    private Spinner decimalSeparatorSpinner;
     private Switch alwaysOnSwitch;
     private Switch soundSwitch;
-    private Switch decimalSwapSwitch;
 
     private AlertDialog resetConfirmDialog;
 
@@ -88,6 +91,12 @@ public class SettingsActivity extends Activity
     static int readKeyTriggerMode(SharedPreferences preferences) {
         int mode = preferences.getInt(PREF_KEY_TRIGGER, KEY_TRIGGER_ON_RELEASE);
         return mode == KEY_TRIGGER_ON_PRESS ? KEY_TRIGGER_ON_PRESS : KEY_TRIGGER_ON_RELEASE;
+    }
+
+    static int readDecimalSeparatorIndex(SharedPreferences preferences, CalculatorMode mode) {
+        return preferences.getBoolean(getDecimalSwapPrefKey(mode), false)
+                ? DECIMAL_SEP_COMMA
+                : DECIMAL_SEP_DOT;
     }
 
     static int readOrientationMode(SharedPreferences preferences) {
@@ -317,6 +326,7 @@ public class SettingsActivity extends Activity
         this.currentMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
         this.vibrationLevel = readVibrationLevel(preferences);
         this.keyTriggerMode = readKeyTriggerMode(preferences);
+        this.decimalSeparatorIndex = readDecimalSeparatorIndex(preferences, this.currentMode);
 
         applySavedOrientation(preferences);
         applyAlwaysOnSetting(preferences.getBoolean("AlwaysOn", false));
@@ -354,18 +364,21 @@ public class SettingsActivity extends Activity
         this.keyTriggerSpinner.setSelection(this.keyTriggerMode, false);
         this.keyTriggerSpinner.setOnItemSelectedListener(this);
 
+        this.decimalSeparatorSpinner = (Spinner) findViewById(R.id.decimalSeparatorSpinner);
+        this.decimalSeparatorSpinner.setAdapter(
+                createSpinnerAdapter(
+                        this.decimalSeparatorSpinner, R.array.decimal_separator_array));
+        this.decimalSeparatorSpinner.setSelection(this.decimalSeparatorIndex, false);
+        this.decimalSeparatorSpinner.setOnItemSelectedListener(this);
+
         this.alwaysOnSwitch = (Switch) findViewById(R.id.spinner1);
         this.soundSwitch = (Switch) findViewById(R.id.mySound);
-        this.decimalSwapSwitch = (Switch) findViewById(R.id.DecimalSwap);
 
         this.alwaysOnSwitch.setChecked(preferences.getBoolean("AlwaysOn", false));
         this.soundSwitch.setChecked(preferences.getBoolean("Sound", false));
-        this.decimalSwapSwitch.setChecked(
-                preferences.getBoolean(getDecimalSwapPrefKey(this.currentMode), false));
 
         this.alwaysOnSwitch.setOnCheckedChangeListener(this);
         this.soundSwitch.setOnCheckedChangeListener(this);
-        this.decimalSwapSwitch.setOnCheckedChangeListener(this);
 
         View modeRow = findViewById(R.id.LinearLayoutMode);
         if (modeRow != null) {
@@ -437,12 +450,12 @@ public class SettingsActivity extends Activity
             });
         }
 
-        View decimalSwapRow = findViewById(R.id.LinearLayout055);
-        if (decimalSwapRow != null) {
-            decimalSwapRow.setOnClickListener(new View.OnClickListener() {
+        View decimalSeparatorRow = findViewById(R.id.LinearLayout055);
+        if (decimalSeparatorRow != null) {
+            decimalSeparatorRow.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    SettingsActivity.this.decimalSwapSwitch.toggle();
+                    SettingsActivity.this.decimalSeparatorSpinner.performClick();
                 }
             });
         }
@@ -491,11 +504,10 @@ public class SettingsActivity extends Activity
             }
             this.currentMode = selectedMode;
             preferences.edit().putInt("CalcMode", selectedMode.index).commit();
-            if (this.decimalSwapSwitch != null) {
-                this.decimalSwapSwitch.setOnCheckedChangeListener(null);
-                this.decimalSwapSwitch.setChecked(
-                        preferences.getBoolean(getDecimalSwapPrefKey(selectedMode), false));
-                this.decimalSwapSwitch.setOnCheckedChangeListener(this);
+            int modeDecimalSepIndex = readDecimalSeparatorIndex(preferences, selectedMode);
+            this.decimalSeparatorIndex = modeDecimalSepIndex;
+            if (this.decimalSeparatorSpinner != null) {
+                this.decimalSeparatorSpinner.setSelection(modeDecimalSepIndex, false);
             }
             return;
         }
@@ -520,6 +532,24 @@ public class SettingsActivity extends Activity
             }
             this.keyTriggerMode = position;
             preferences.edit().putInt(PREF_KEY_TRIGGER, position).commit();
+            return;
+        }
+        if (parent == this.decimalSeparatorSpinner) {
+            if (position == this.decimalSeparatorIndex) {
+                return;
+            }
+            this.decimalSeparatorIndex = position;
+            boolean useComma = position == DECIMAL_SEP_COMMA;
+            String swapKey = getDecimalSwapPrefKey(this.currentMode);
+            String pendingKey = getPendingDecimalSwapPrefKey(this.currentMode);
+            boolean wasSwapped = preferences.getBoolean(swapKey, false);
+            if (useComma != wasSwapped) {
+                boolean wasPending = preferences.getBoolean(pendingKey, false);
+                preferences.edit()
+                        .putBoolean(swapKey, useComma)
+                        .putBoolean(pendingKey, !wasPending)
+                        .commit();
+            }
         }
     }
 
@@ -531,16 +561,6 @@ public class SettingsActivity extends Activity
     public void onCheckedChanged(CompoundButton compoundButton, boolean isChecked) {
         int viewId = compoundButton.getId();
         SharedPreferences preferences = getSharedPreferences(PREFS_NAME, 0);
-        if (viewId == R.id.DecimalSwap) {
-            String swapKey = getDecimalSwapPrefKey(this.currentMode);
-            String pendingKey = getPendingDecimalSwapPrefKey(this.currentMode);
-            boolean wasPending = preferences.getBoolean(pendingKey, false);
-            preferences.edit()
-                    .putBoolean(swapKey, isChecked)
-                    .putBoolean(pendingKey, !wasPending)
-                    .commit();
-            return;
-        }
         if (viewId == R.id.mySound) {
             preferences.edit().putBoolean("Sound", isChecked).commit();
             setVolumeControlStream(AudioManager.STREAM_MUSIC);

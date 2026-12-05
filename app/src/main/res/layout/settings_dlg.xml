@@ -346,7 +346,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="56.0dp"
                 android:paddingLeft="16.0dp"
-                android:paddingRight="16.0dp">
+                android:paddingRight="10.0dp">
 
                 <TextView
                     android:id="@id/Swap_Decimal_Separator_TextView"
@@ -356,21 +356,20 @@
                     android:layout_marginTop="8.0dp"
                     android:layout_marginBottom="8.0dp"
                     android:layout_weight="1.0"
-                    android:text="@string/Swap_Decimal_Separator"
+                    android:text="@string/Decimal_Separator"
                     android:textColor="@color/settings_text_primary"
                     android:textSize="17.0sp" />
 
-                <Switch
-                    android:id="@id/DecimalSwap"
+                <Spinner
+                    android:id="@+id/decimalSeparatorSpinner"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4.0dp"
+                    android:layout_marginBottom="4.0dp"
+                    android:backgroundTint="@color/settings_accent"
+                    android:gravity="right|center_vertical"
                     android:minHeight="48.0dp"
-                    android:showText="false"
-                    android:switchMinWidth="52.0dp"
-                    android:textOff=""
-                    android:textOn=""
-                    android:thumb="@drawable/settings_switch_thumb"
-                    android:track="@drawable/settings_switch_track" />
+                    android:popupBackground="@drawable/settings_popup_bg" />
             </LinearLayout>
 
             <View

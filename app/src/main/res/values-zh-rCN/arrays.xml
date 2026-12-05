@@ -20,6 +20,10 @@
         <item>锁定横屏</item>
         <item>自动旋转</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>小数点 (1,234.56)</item>
+        <item>逗号 (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>默认值</item>
         <item>5 分钟</item>

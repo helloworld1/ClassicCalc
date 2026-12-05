@@ -20,6 +20,10 @@
         <item>Fixar paisagem</item>
         <item>Automática</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Ponto (1,234.56)</item>
+        <item>Vírgula (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Padrão</item>
         <item>5 min</item>

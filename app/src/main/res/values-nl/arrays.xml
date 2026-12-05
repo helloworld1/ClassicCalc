@@ -20,6 +20,10 @@
         <item>Liggend vergrendelen</item>
         <item>Automatisch</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Punt (1,234.56)</item>
+        <item>Komma (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Standaard</item>
         <item>5 min</item>

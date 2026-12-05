@@ -20,6 +20,10 @@
         <item>Blocca orizzontale</item>
         <item>Auto</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Punto (1,234.56)</item>
+        <item>Virgola (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Predefinito</item>
         <item>5 min</item>

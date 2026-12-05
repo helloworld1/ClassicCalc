@@ -20,6 +20,10 @@
         <item>Bloquear horizontal</item>
         <item>Automática</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Punto (1,234.56)</item>
+        <item>Coma (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Predeterminado</item>
         <item>5 min</item>

@@ -13,7 +13,7 @@
     <string name="Always_On">常時オン</string>
     <string name="Sleep">常時オン</string>
     <string name="Sound">サウンド</string>
-    <string name="Swap_Decimal_Separator">小数点記号の切り替え</string>
+    <string name="Decimal_Separator">小数点記号</string>
     <string name="Vibration">バイブレーション</string>
     <string name="Key_Trigger">キー入力タイミング</string>
     <string name="About_App">%1$s について</string>

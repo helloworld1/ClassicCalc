@@ -20,6 +20,10 @@
         <item>Querformat sperren</item>
         <item>Automatisch</item>
     </string-array>
+    <string-array name="decimal_separator_array">
+        <item>Punkt (1,234.56)</item>
+        <item>Komma (1.234,56)</item>
+    </string-array>
     <string-array name="sleep_array">
         <item>Standard</item>
         <item>5 Min</item>
