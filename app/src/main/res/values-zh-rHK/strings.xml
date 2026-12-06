@@ -1,4 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="Calculator_Mode">計算機模式</string>
+    <string name="Close">關閉</string>
+    <string name="Lock_Current_View">螢幕方向</string>
+    <string name="No">否</string>
+    <string name="Quick_Guide">快速指南</string>
+    <string name="Reset">重設</string>
+    <string name="Reset_Calculator">重設計算機</string>
+    <string name="Reset_Message">確定要重設計算機嗎？</string>
+    <string name="Program_Editor">程式編輯器</string>
+    <string name="Save_Program">儲存程式</string>
+    <string name="Load_Program">載入程式</string>
+    <string name="Clear_Program">清除程式</string>
+    <string name="Clear_Program_Confirm">確定要清除目前的程式嗎？</string>
+    <string name="Program_Cleared">程式已清除</string>
+    <string name="Apply">套用</string>
+    <string name="Discard">捨棄</string>
+    <string name="Cancel">取消</string>
+    <string name="More_Options">更多選項</string>
+    <string name="Program_Steps_Subtitle">%1$s • %2$d 步</string>
+    <string name="Program_Applied">程式已更新（%1$d 步）</string>
+    <string name="Unsaved_Changes_Title">未儲存的變更</string>
+    <string name="Unsaved_Changes_Message">關閉前是否將程式變更套用至計算機？</string>
+    <string name="Program_Empty">沒有可儲存的程式</string>
+    <string name="Program_Saved">程式已儲存（%1$d 步）</string>
+    <string name="Program_Loaded">程式已載入（%1$d 步）</string>
+    <string name="Program_Save_Failed">儲存程式失敗</string>
+    <string name="Program_Load_Failed">載入程式失敗</string>
+    <string name="Program_Mode_Mismatch_Message">此程式適用於 %1$s，而目前模式為 %2$s。仍要載入嗎？</string>
+    <string name="Help">說明</string>
+    <string name="Program_Editor_Help_Title">程式編輯器說明</string>
+    <string name="Help_Section_Features">編輯器功能</string>
+    <string name="Help_Body_Features">• &lt;b&gt;套用&lt;/b&gt;：驗證文字並寫入目前計算機的程式記憶體，自動格式化行號與 ; &amp;lt;助記符&amp;gt; 註解，同時保留堆疊、儲存與財務暫存器。\n• &lt;b&gt;載入程式&lt;/b&gt;：匯入 .txt 程式檔案並載入至計算機。\n• &lt;b&gt;儲存程式&lt;/b&gt;：將目前的編輯器文字匯出為 .txt 檔案，不會修改計算機記憶體。\n• &lt;b&gt;清除程式&lt;/b&gt;：清除目前計算機的所有程式步，同時保留暫存器資料。</string>
+    <string name="Help_Section_Format">程式格式基礎</string>
+    <string name="Help_Body_Format">每行代表&lt;b&gt;一個程式步&lt;/b&gt;：\n• &lt;b&gt;鍵碼&lt;/b&gt;：每步包含一個或多個鍵碼，以空格或逗號分隔（如 42 21 11 或 42,21,11）。手動輸入時只需輸入鍵碼。\n• &lt;b&gt;行號與註解（自動產生）&lt;/b&gt;：點選&lt;b&gt;套用&lt;/b&gt;後，會自動加上並對齊行號（01- 或 001-）、; Mode: 標頭以及 ; &amp;lt;助記符&amp;gt; 註解。\n• &lt;b&gt;自訂註解&lt;/b&gt;：載入時分號 ; 後的內容會被忽略。</string>
+    <string name="Help_Section_Keycodes">鍵碼規則</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;數字鍵 0–9&lt;/b&gt;：直接寫為 0–9。\n• &lt;b&gt;其他按鍵&lt;/b&gt;：依&lt;b&gt;橫向模式&lt;/b&gt;鍵盤配置（4 行 × 10 列）使用兩位數&lt;b&gt;行 + 列&lt;/b&gt;編號（由上至下第 1–4 行；由左至右第 1–9 列，第 10 列記為 0）：\n\u00A0\u00A0– 36 = ENTER，31 = R/S\n\u00A0\u00A0– 42 = f，43 = g，44 = STO，45 = RCL\n\u00A0\u00A0– 10 = ÷，20 = ×，30 = -，40 = +\n• &lt;b&gt;小數點暫存器 / 標籤&lt;/b&gt;：.0–.9（例如 STO .5 寫為 44 .5）。\n• &lt;b&gt;12C / 12CP 的 GTO&lt;/b&gt;：需包含目標步號（如 43,33,05 或 43,33,005）。</string>
+    <string name="Help_Section_Examples">範例</string>
+    <string name="Help_Example_Minimal_Caption">最簡手輸程式（計算 X 的平方並停止）：</string>
+    <string name="Help_Example_12C_Caption">在 CC 12C 上點選「套用」後（自動加上行號與註解）：</string>
+    <string name="Help_Example_15C_Caption">CC 15C（標籤 A：存入 R0，加 1 並返回）：</string>
+    <string name="Help_Step_Limits">&lt;b&gt;步數上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
+    <string name="Settings">設定</string>
+    <string name="Show">顯示</string>
+    <string name="Always_On">螢幕恆亮</string>
+    <string name="Sleep">螢幕恆亮</string>
+    <string name="Sound">音效</string>
+    <string name="Decimal_Separator">小數分隔符號</string>
+    <string name="Vibration">震動</string>
+    <string name="Key_Trigger">按鍵觸發</string>
+    <string name="About_App">關於 %1$s</string>
+    <string name="Version_Name">版本</string>
+    <string name="Version_Code">版本代碼</string>
+    <string name="Yes">是</string>
     <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

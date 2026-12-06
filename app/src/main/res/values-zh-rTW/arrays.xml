@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="mode_array">
+        <item>12C</item>
+        <item>12C Platinum</item>
+        <item>15C</item>
+    </string-array>
+    <string-array name="vibration_array">
+        <item>關閉</item>
+        <item>低</item>
+        <item>中</item>
+        <item>高</item>
+    </string-array>
+    <string-array name="key_trigger_array">
+        <item>放開時</item>
+        <item>按下時</item>
+    </string-array>
+    <string-array name="orientation_array">
+        <item>跟隨系統</item>
+        <item>鎖定橫向</item>
+        <item>自動旋轉</item>
+    </string-array>
+    <string-array name="decimal_separator_array">
+        <item>小數點 (1,234.56)</item>
+        <item>逗號 (1.234,56)</item>
+    </string-array>
+    <string-array name="sleep_array">
+        <item>預設</item>
+        <item>5 分鐘</item>
+        <item>10 分鐘</item>
+        <item>15 分鐘</item>
+        <item>30 分鐘</item>
+        <item>1 小時</item>
+        <item>永不</item>
+    </string-array>
+</resources>
