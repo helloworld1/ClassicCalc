@@ -208,7 +208,7 @@ abstract class AlgebraicBasicEngine extends DisplayAndKeypadEngine {
                 switch (step) {
                     case 0: {
                         if ((byte) opCode == 46L) {
-                            if ((long) (int) (getI8(g_reg_state + 1L) - 3L) < 4L) {
+                            if (((getI8(g_reg_state + 1L) - 3L) & 0xffffffffL) < 4L) {
                                 if (getU32(g_basic_displaymode) == 0L) {
                                     fStringToCC_er(g_basic_edit, framePtr + 48L, 0L, 1L, 46L, 44L);
                                     isEqual = fEQ(framePtr + 48L, CC_0) != 0L ? 1L : 0L;

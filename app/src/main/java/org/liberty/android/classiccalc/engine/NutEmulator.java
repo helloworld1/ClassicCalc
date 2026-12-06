@@ -470,6 +470,33 @@ public class NutEmulator {
         return 0;
     }
 
+    public boolean is15cMode() {
+        return is15c;
+    }
+
+    public byte[] exportStateBytes() {
+        return Arrays.copyOf(g_calcBytes, 0x800);
+    }
+
+    public String importStateBytes(byte[] snapshot) {
+        if (snapshot == null || snapshot.length < 0x800) {
+            throw new IllegalArgumentException("Invalid NutEmulator state snapshot");
+        }
+        g_StatusIndicators = "00000000000";
+        initKeyBuffer();
+        s_prev_lcd_a = 0xffffffffffffffffL;
+        s_prev_lcd_b = 0xffffffffffffffffL;
+        System.arraycopy(snapshot, 0, g_calcBytes, 0, 0x800);
+        isFileRead = 1;
+        g_calc.putLong(0x30, 0x28L);
+        g_calc.putLong(0x48, 0L);
+        g_calc.putLong(0x40, 0L);
+        g_calc.putLong(0x58, 0L);
+        g_calc.putLong(0x50, 0L);
+        updatescreen();
+        return g_ResultStub + g_StatusIndicators;
+    }
+
     private void execute() {
         byte[] fieldShifts = new byte[8];
         long[] fieldMasks = new long[8];

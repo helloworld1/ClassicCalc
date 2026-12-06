@@ -54,4 +54,29 @@ public final class CalcEngine extends KeyHandlerEngine {
         return writeStateFile();
     }
 
+    public synchronized boolean isCommaDecimalSep() {
+        return getU32(g_com_decimal_mode) != 0L;
+    }
+
+    public synchronized byte[] exportStateBytes() {
+        return java.util.Arrays.copyOfRange(
+                memBytes, (int) ADDR_RWDATA, (int) ADDR_RWDATA + 0x15b0);
+    }
+
+    public synchronized String importStateBytes(byte[] snapshot) {
+        if (snapshot == null || snapshot.length < 0x15b0) {
+            throw new IllegalArgumentException("Invalid CalcEngine state snapshot");
+        }
+        System.arraycopy(snapshot, 0, memBytes, (int) ADDR_RWDATA, 0x15b0);
+        initInternalPointers();
+        isFileRead = true;
+        return getResultPlusStatus();
+    }
+
+    public synchronized String reloadCalcData() {
+        isFileRead = false;
+        initMemory(this.callback, this.stateFilePath);
+        return restoreCalcData();
+    }
+
 }

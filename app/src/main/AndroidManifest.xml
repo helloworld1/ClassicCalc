@@ -36,6 +36,14 @@
         <activity
             android:configChanges="orientation|screenSize"
             android:exported="false"
+            android:label="@string/Program_Editor"
+            android:name="org.liberty.android.classiccalc.ui.ProgramEditorActivity"
+            android:theme="@style/SettingsTheme"
+            android:windowSoftInputMode="stateHidden|adjustResize">
+        </activity>
+        <activity
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
             android:label="@string/app_name"
             android:name="org.liberty.android.classiccalc.ui.AboutActivity"
             android:theme="@style/SettingsTheme">

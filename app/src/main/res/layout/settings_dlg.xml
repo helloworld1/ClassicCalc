@@ -378,6 +378,36 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
+                android:id="@+id/LinearLayoutProgramEditor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="56.0dp"
+                android:paddingLeft="16.0dp"
+                android:paddingRight="16.0dp">
+
+                <TextView
+                    android:id="@+id/Program_Editor_TextView"
+                    android:layout_width="0.0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="left|center_vertical"
+                    android:layout_marginTop="8.0dp"
+                    android:layout_marginBottom="8.0dp"
+                    android:layout_weight="1.0"
+                    android:text="@string/Program_Editor"
+                    android:textColor="@color/settings_text_primary"
+                    android:textSize="17.0sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1.0dp"
+                android:background="@color/settings_divider" />
+
+            <LinearLayout
                 android:id="@id/LinearLayoutReset"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

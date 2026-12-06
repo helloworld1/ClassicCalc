@@ -78,6 +78,10 @@ public class SettingsActivity extends Activity
         return "PendingDecimalSwap_" + mode.name();
     }
 
+    static String getPendingProgramReloadPrefKey(CalculatorMode mode) {
+        return "PendingProgramReload_" + mode.name();
+    }
+
     static int readVibrationLevel(SharedPreferences preferences) {
         if (preferences.contains("VibrationLevel")) {
             return preferences.getInt("VibrationLevel", 1);
@@ -328,8 +332,8 @@ public class SettingsActivity extends Activity
         this.keyTriggerMode = readKeyTriggerMode(preferences);
         this.decimalSeparatorIndex = readDecimalSeparatorIndex(preferences, this.currentMode);
 
-        applySavedOrientation(preferences);
-        applyAlwaysOnSetting(preferences.getBoolean("AlwaysOn", false));
+        applySavedOrientation(this, preferences);
+        applyAlwaysOnSetting(this, preferences.getBoolean("AlwaysOn", false));
 
         View backButton = findViewById(R.id.settingsBackButton);
         if (backButton != null) {
@@ -460,6 +464,16 @@ public class SettingsActivity extends Activity
             });
         }
 
+        View programEditorRow = findViewById(R.id.LinearLayoutProgramEditor);
+        if (programEditorRow != null) {
+            programEditorRow.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, ProgramEditorActivity.class));
+                }
+            });
+        }
+
         View resetRow = findViewById(R.id.LinearLayoutReset);
         if (resetRow != null) {
             resetRow.setOnClickListener(new View.OnClickListener() {
@@ -568,7 +582,7 @@ public class SettingsActivity extends Activity
         }
         if (viewId == R.id.spinner1) {
             preferences.edit().putBoolean("AlwaysOn", isChecked).commit();
-            applyAlwaysOnSetting(isChecked);
+            applyAlwaysOnSetting(this, isChecked);
         }
     }
 
@@ -603,28 +617,52 @@ public class SettingsActivity extends Activity
         };
     }
 
-    private void applyAlwaysOnSetting(boolean enabled) {
+    static void applyAlwaysOnSetting(Activity activity, boolean enabled) {
+        if (activity == null) {
+            return;
+        }
         if (enabled) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
-            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
-    private void applySavedOrientation(SharedPreferences preferences) {
+    static void applySavedOrientation(Activity activity, SharedPreferences preferences) {
+        if (activity == null || preferences == null) {
+            return;
+        }
         int orientationMode = readOrientationMode(preferences);
         if (orientationMode == 2) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         } else if (orientationMode == 1) {
             int lockViewSetting = readLockViewSetting(preferences);
             if (lockViewSetting != ActivityInfo.SCREEN_ORIENTATION_USER
                     && lockViewSetting != ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR) {
-                setRequestedOrientation(lockViewSetting);
+                activity.setRequestedOrientation(lockViewSetting);
             } else {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
             }
         } else {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
+            activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
+        }
+    }
+
+    static void tintDialogButtons(Context context, AlertDialog dialog) {
+        if (context == null || dialog == null) {
+            return;
+        }
+        int accentColor = context.getColor(R.color.settings_accent);
+        int[] buttonTypes = {
+            DialogInterface.BUTTON_POSITIVE,
+            DialogInterface.BUTTON_NEGATIVE,
+            DialogInterface.BUTTON_NEUTRAL
+        };
+        for (int buttonType : buttonTypes) {
+            Button button = dialog.getButton(buttonType);
+            if (button != null) {
+                button.setTextColor(accentColor);
+            }
         }
     }
 
@@ -668,15 +706,7 @@ public class SettingsActivity extends Activity
                 .setNegativeButton(R.string.No, (DialogInterface.OnClickListener) null)
                 .create();
         this.resetConfirmDialog.show();
-        int accentColor = getColor(R.color.settings_accent);
-        Button positiveButton = this.resetConfirmDialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (positiveButton != null) {
-            positiveButton.setTextColor(accentColor);
-        }
-        Button negativeButton = this.resetConfirmDialog.getButton(DialogInterface.BUTTON_NEGATIVE);
-        if (negativeButton != null) {
-            negativeButton.setTextColor(accentColor);
-        }
+        tintDialogButtons(this, this.resetConfirmDialog);
     }
 
     private void performCalculatorReset() {
@@ -686,6 +716,7 @@ public class SettingsActivity extends Activity
         editor.putBoolean("AlwaysOn", false);
         editor.putBoolean(getDecimalSwapPrefKey(this.currentMode), false);
         editor.putBoolean(getPendingDecimalSwapPrefKey(this.currentMode), false);
+        editor.putBoolean(getPendingProgramReloadPrefKey(this.currentMode), false);
         editor.putBoolean("CalcLock", false);
         editor.putInt("LockView", ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         editor.putInt("OrientationMode", 2);

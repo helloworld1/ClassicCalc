@@ -8,6 +8,27 @@
     <string name="Reset">Reset</string>
     <string name="Reset_Calculator">Reset Calculator</string>
     <string name="Reset_Message">Are you sure you want to reset calculator?</string>
+    <string name="Program_Editor">Program Editor</string>
+    <string name="Save_Program">Save Program</string>
+    <string name="Load_Program">Load Program</string>
+    <string name="Clear_Program">Clear Program</string>
+    <string name="Clear_Program_Confirm">Are you sure you want to clear the current program?</string>
+    <string name="Program_Cleared">Program cleared</string>
+    <string name="Apply">Apply</string>
+    <string name="Discard">Discard</string>
+    <string name="Cancel">Cancel</string>
+    <string name="More_Options">More options</string>
+    <string name="Program_Steps_Subtitle">%1$s • %2$d steps</string>
+    <string name="Program_Applied">Program updated (%1$d steps)</string>
+    <string name="Unsaved_Changes_Title">Unsaved Changes</string>
+    <string name="Unsaved_Changes_Message">Apply program changes to calculator before closing?</string>
+    <string name="program_editor_hint" translatable="false">; Mode: 15C\n001- 42,21,11 ; f LBL A\n002- 44 0     ; STO 0\n003- 1        ; 1</string>
+    <string name="Program_Empty">No program to save</string>
+    <string name="Program_Saved">Program saved (%1$d steps)</string>
+    <string name="Program_Loaded">Program loaded (%1$d steps)</string>
+    <string name="Program_Save_Failed">Failed to save program</string>
+    <string name="Program_Load_Failed">Failed to load program</string>
+    <string name="Program_Mode_Mismatch_Message">This program is for %1$s, while the current mode is %2$s. Load anyway?</string>
     <string name="Settings">Settings</string>
     <string name="Show">Show</string>
     <string name="Always_On">Always on</string>

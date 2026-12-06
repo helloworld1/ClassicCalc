@@ -829,7 +829,7 @@ abstract class ProgramEngine extends AlgebraicBasicEngine {
                 Prog_GetGTOLine(stepIndex & 0xffL, encodedStep & 0xffL);
                 return;
             }
-            if ((long) (int) ((stepIndex & 0xffL) - 44L) < 2L) {
+            if ((((stepIndex & 0xffL) - 44L) & 0xffffffffL) < 2L) {
                 Prog_GetRegLine(stepIndex & 0xffL, encodedStep & 0xffL);
                 return;
             }
@@ -1844,7 +1844,7 @@ abstract class ProgramEngine extends AlgebraicBasicEngine {
                 }
                 default: {
                     flag = (getU8(g_prog_TempBuf) + 10L) & 0xffL;
-                    if (4L < (long) (int) (getU8(g_prog_TempBuf) - 11L)) {
+                    if (4L < ((getU8(g_prog_TempBuf) - 11L) & 0xffffffffL)) {
                         flag = getU8(g_prog_TempBuf);
                     }
                     break;

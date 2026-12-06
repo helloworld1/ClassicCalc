@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -22,7 +21,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ViewSwitcher;
-import java.io.File;
 import java.util.Date;
 import org.liberty.android.classiccalc.R;
 import org.liberty.android.classiccalc.engine.CalcEngine;
@@ -131,10 +129,7 @@ public class Calculator extends Activity {
 
     private void ensureCc12cLoaded() {
         if (this.emulator12C == null) {
-            String statePath = "/data/data/org.liberty.android.classiccalc/calc";
-            if (getApplicationInfo() != null && getApplicationInfo().dataDir != null) {
-                statePath = new File(getApplicationInfo().dataDir, "calc").getAbsolutePath();
-            }
+            String statePath = CalculatorMode.CC_12C.getStateFilePath(this);
             this.emulator12C = new NutEmulator(false, statePath, new NutEmulator.Callback() {
                 @Override
                 public int handleKeybuffer(int command) {
@@ -151,10 +146,7 @@ public class Calculator extends Activity {
 
     private void ensureCc12cpLoaded() {
         if (this.engine12CP == null) {
-            String statePath = "/data/data/org.liberty.android.classiccalc/p";
-            if (getApplicationInfo() != null && getApplicationInfo().dataDir != null) {
-                statePath = new File(getApplicationInfo().dataDir, "p").getAbsolutePath();
-            }
+            String statePath = CalculatorMode.CC_12CP.getStateFilePath(this);
             this.engine12CP = new CalcEngine(new CalcMemory.Callback() {
                 @Override
                 public int handleKeybuffer(int command) {
@@ -171,10 +163,7 @@ public class Calculator extends Activity {
 
     private void ensureCc15cLoaded() {
         if (this.emulator15C == null) {
-            String statePath = "/data/data/org.liberty.android.classiccalc/calc15";
-            if (getApplicationInfo() != null && getApplicationInfo().dataDir != null) {
-                statePath = new File(getApplicationInfo().dataDir, "calc15").getAbsolutePath();
-            }
+            String statePath = CalculatorMode.CC_15C.getStateFilePath(this);
             this.emulator15C = new NutEmulator(true, statePath, new NutEmulator.Callback() {
                 @Override
                 public int handleKeybuffer(int command) {
@@ -648,6 +637,26 @@ public class Calculator extends Activity {
             }
         }
 
+        for (CalculatorMode mode : CalculatorMode.values()) {
+            String pendingReloadKey = SettingsActivity.getPendingProgramReloadPrefKey(mode);
+            if (preferences.getBoolean(pendingReloadKey, false)) {
+                preferences.edit().putBoolean(pendingReloadKey, false).commit();
+                if (mode == CalculatorMode.CC_12CP) {
+                    if (this.engine12CP != null) {
+                        this.engine12CP.reloadCalcData();
+                    }
+                } else if (mode == CalculatorMode.CC_12C) {
+                    if (mode != this.calculatorMode) {
+                        this.emulator12C = null;
+                    }
+                } else if (mode == CalculatorMode.CC_15C) {
+                    if (mode != this.calculatorMode) {
+                        this.emulator15C = null;
+                    }
+                }
+            }
+        }
+
         String lcdText = restoreActiveCalcData();
         if (preferences.getBoolean(SettingsActivity.PREF_PENDING_RESET, false)) {
             preferences.edit().putBoolean(SettingsActivity.PREF_PENDING_RESET, false).commit();
@@ -671,20 +680,7 @@ public class Calculator extends Activity {
         this.lcdView.updateDisplayText(lcdText);
         this.lcdView.invalidate();
 
-        int orientationMode = getOrientationMode();
-        if (orientationMode == 2) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
-        } else if (orientationMode == 1) {
-            int lockViewSetting = getLockViewSetting();
-            if (lockViewSetting != ActivityInfo.SCREEN_ORIENTATION_USER
-                    && lockViewSetting != ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR) {
-                setRequestedOrientation(lockViewSetting);
-            } else {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-            }
-        } else {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
-        }
+        SettingsActivity.applySavedOrientation(this, preferences);
         applyAlwaysOnSetting(isAlwaysOnEnabled());
     }
 

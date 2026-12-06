@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/programEditorRootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/settings_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/programEditorHeaderBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56.0dp"
+        android:orientation="horizontal"
+        android:paddingLeft="4.0dp"
+        android:paddingRight="4.0dp">
+
+        <ImageButton
+            android:id="@+id/programEditorBackButton"
+            android:layout_width="48.0dp"
+            android:layout_height="48.0dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/Close"
+            android:scaleType="centerInside"
+            android:src="?android:attr/homeAsUpIndicator"
+            android:tint="@color/settings_text_primary" />
+
+        <LinearLayout
+            android:layout_width="0.0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8.0dp"
+            android:layout_marginRight="4.0dp"
+            android:layout_weight="1.0"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/programEditorTitleText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/Program_Editor"
+                android:textColor="@color/settings_text_primary"
+                android:textSize="19.0sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/programEditorSubtitleText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/settings_text_secondary"
+                android:textSize="12.0sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/programEditorApplyButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40.0dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="12.0dp"
+            android:paddingRight="12.0dp"
+            android:text="@string/Apply"
+            android:textColor="@color/settings_accent"
+            android:textSize="15.0sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/programEditorMenuButton"
+            android:layout_width="48.0dp"
+            android:layout_height="48.0dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/More_Options"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert"
+            android:tint="@color/settings_text_primary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1.0dp"
+        android:background="@color/settings_divider" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0.0dp"
+        android:layout_weight="1.0"
+        android:padding="12.0dp">
+
+        <EditText
+            android:id="@+id/programEditorEditText"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/program_editor_card_bg"
+            android:fontFamily="monospace"
+            android:gravity="top|start"
+            android:hint="@string/program_editor_hint"
+            android:imeOptions="flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:lineSpacingMultiplier="1.2"
+            android:padding="14.0dp"
+            android:scrollbars="vertical"
+            android:textColor="@color/settings_text_primary"
+            android:textColorHint="@color/settings_text_secondary"
+            android:textSize="14.5sp" />
+    </FrameLayout>
+</LinearLayout>

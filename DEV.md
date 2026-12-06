@@ -50,6 +50,7 @@ flowchart TD
         Thread["CalculationThread"]
         Mode["CalculatorMode (CC_12C, CC_12CP, CC_15C)"]
         Settings["SettingsActivity"]
+        ProgEditor["ProgramEditorActivity"]
         QuickGuide["QuickGuideActivity"]
         About["AboutActivity"]
     end
@@ -57,6 +58,7 @@ flowchart TD
     subgraph Engine["Engine Layer (org.liberty.android.classiccalc.engine)"]
         Nut["NutEmulator (12C & 15C)"]
         CalcEng["CalcEngine (12CP Engine)"]
+        ProgSer["ProgramSerializer (.txt Save/Load)"]
         KeyHandler["KeyHandlerEngine"]
         Program["ProgramEngine"]
         AlgBasic["AlgebraicBasicEngine"]
@@ -75,8 +77,10 @@ flowchart TD
     Calc --> Thread
     Calc --> Mode
     Calc --> Settings
+    Settings --> ProgEditor
     Settings --> QuickGuide
     Settings --> About
+    ProgEditor --> ProgSer
     Thread --> Calc
     Calc --> Nut
     Calc --> CalcEng
@@ -96,7 +100,8 @@ flowchart TD
 | [`KeyState.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/KeyState.java) | Enum representing key highlight states (`IDLE`, `PRESSED`, `RELEASED`) rendered by `KeypadInput.KeyHighlightOverlayView`. |
 | [`CalculationThread.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/CalculationThread.java) | Background worker thread maintaining a circular key buffer and executing calculator cycles off the Android UI thread. |
 | [`LcdView.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/LcdView.java) | Custom `View` that parses the engine's display string (`digits + 11 indicator characters`) and renders the 10-digit 7-segment display (`calc_font.ttf`), decimal points/commas, and status annunciators (`-`, `*`/`|`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`). |
-| [`SettingsActivity.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/SettingsActivity.java) | Dedicated Light/Dark-themed Settings screen (`@style/SettingsTheme`) for switching Calculator Mode, opening Quick Guide or About, toggling Always on / Sound, configuring Vibration (`Off`/`Low`/`Medium`/`High`), Key Trigger (`On release`/`On press`), Orientation (`System`/`Lock Landscape`/`Auto`), and Decimal Separator (`Dot (1,234.56)`/`Comma (1.234,56)`), resetting the calculator, and atomically updating `<activity-alias>` launcher icons (`PackageManager.setComponentEnabledSettings` on API 33+, enable-first fallback on API 24–32). |
+| [`SettingsActivity.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/SettingsActivity.java) | Dedicated Light/Dark-themed Settings screen (`@style/SettingsTheme`) for switching Calculator Mode, opening Program Editor, Quick Guide, or About, toggling Always on / Sound, configuring Vibration (`Off`/`Low`/`Medium`/`High`), Key Trigger (`On release`/`On press`), Orientation (`System`/`Lock Landscape`/`Auto`), and Decimal Separator (`Dot (1,234.56)`/`Comma (1.234,56)`), resetting the calculator, and atomically updating `<activity-alias>` launcher icons (`PackageManager.setComponentEnabledSettings` on API 33+, enable-first fallback on API 24–32). |
+| [`ProgramEditorActivity.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/ProgramEditorActivity.java) | Monospace `.txt` keystroke program editor displaying the active calculator's in-memory program with `; <mnemonic>` comments, `Apply` validation/commit, predictive-back unsaved-changes protection, and overflow menu actions (`Load Program`, `Save Program`, `Clear Program`). |
 | [`QuickGuideActivity.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/QuickGuideActivity.java) | Displays the mode-specific back-cover reference plate with top navigation header and system status/navigation bar insets preserved. |
 | [`AboutActivity.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/AboutActivity.java) | Displays the active mode icon, app name, `versionName`, `versionCode`, and clickable GitHub repository link. |
 
@@ -141,7 +146,11 @@ The CC 12C Platinum engine is structured as a linear inheritance chain of 11 spe
 10. [`KeyHandlerEngine.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/engine/KeyHandlerEngine.java):
     - Top-level key-down and key-up handlers (`Base_HandleKeyDown`, `Base_HandleKeyUp`) for all calculator keys and shifted functions.
 11. [`CalcEngine.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/engine/CalcEngine.java):
-    - Public synchronized entry point exposing `keyPressed(int key, byte isKeyUp)`, `resetCalc()`, `swapDecimalSep()`, `saveCalcData()`, and `restoreCalcData()`.
+    - Public synchronized entry point exposing `keyPressed(int key, byte isKeyUp)`, `resetCalc()`, `swapDecimalSep()`, `saveCalcData()`, `restoreCalcData()`, and `reloadCalcData()`.
+
+### 4.3 `ProgramSerializer` (`.txt` Keystroke Program Import & Export)
+- **File**: [`ProgramSerializer.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/engine/ProgramSerializer.java)
+- **Design**: Mode-aware serializer and parser supporting `; Mode: 12C` / `12CP` / `15C` headers, step prefixes (`01-` / `001-`), auto-generated `; <mnemonic>` comments, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`), and atomic snapshot-backed program replacement that preserves stack, storage, and financial registers.
 
 ---
 
@@ -189,7 +198,7 @@ adb install --user 0 -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 7. Unit Tests
 
-The engine has a fast, parallelized JUnit 4 local JVM unit test suite under `app/src/test/java/org/liberty/android/classiccalc/engine/` (39 tests, ~280 ms execution time):
+The engine has a fast, parallelized JUnit 4 local JVM unit test suite under `app/src/test/java/org/liberty/android/classiccalc/engine/` (47 tests, ~300 ms execution time):
 
 | Test Class | Coverage |
 | :--- | :--- |
@@ -197,6 +206,7 @@ The engine has a fast, parallelized JUnit 4 local JVM unit test suite under `app
 | [`CalcMemoryAndBcdMathTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/CalcMemoryAndBcdMathTest.java) | **9 tests**: `CalcMemory` 8/16/32/64-bit signed/unsigned loads and stores, C string/memory helpers (`strlen`, `strcpy`, `memcpy`, `memset`, `atoi`, `inttostr_t`), `.rodata` constant verification (`CC_0`, `CC_1`, `CC_N1`, `CC_100`, `CC_PI`), BCD integer/u64/nibble conversions, string parsing/formatting, `fPack`/`fUnpack` round-trip, BCD arithmetic, rounding/truncation (`fiIP`, `fiFP`, `firnd`, `fitrunc`, `fifloor`, `ficeil`, `fichs2`, `fiabs2`), and comparisons (`fLT`, `fLE`, `fEQ`, `fNE`, `fZero`, `fimax`, `fimin`, `fiInteger`, `fiParity`). |
 | [`ScientificAndFinancialMathTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/ScientificAndFinancialMathTest.java) | **8 tests**: Factorials (`fifact_L`), permutations & combinations (`fipermComb_L`), trigonometry & inverse trig (`fitrig`, `fiatrig`), hyperbolic & inverse hyperbolic functions (`fisincosh`, `fitanh`, `fiasinh`, `fiacosh`, `fiatanh`), logs/exponentials/powers/roots (`fiexpm`, `filn`, `filog`, `flnp1`, `fpow`, `finthroot`), normal distribution upper-tail probability (`fiUTPN`), TVM solvers (`TVMPMT`, `TVMPV`, `TVMN`, `TVMI`, `TVMFV`), percentages/markup/margin/break-even/leap-year, and RPN stack operations. |
 | [`CalcEngineIntegrationTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/CalcEngineIntegrationTest.java) | **11 tests**: End-to-end CC 12CP keystroke simulation across RPN mode, scientific keys ($1/x, y^x, \sqrt{x}, x^2, n!$), percentage keys (`%`, `Δ%`, `%T`), Algebraic (`ALG`) mode with parentheses, `STO`/`RCL` storage register arithmetic (`STO +`, `STO ×`), TVM workflow, Cash Flow (`NPV` & `IRR`), statistics ($\Sigma+$, $\bar{x}$, $s$), date `ΔDYS`, keystroke program recording/execution, decimal separator swap, and state persistence. |
+| [`ProgramSerializerTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/ProgramSerializerTest.java) | **8 tests**: `.txt` program Save & Load round-trips across CC 15C, CC 12C, and CC 12CP, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`, `countInstructionLines`), `; Mode:` header detection, auto-generated `; <mnemonic>` comments, dot registers/labels, flexible 1–3 digit `GTO` target expansion, comma decimal & register preservation, editor empty-program clear (`allowEmpty`), and atomic error rollback. |
 
 ### Running the Unit Tests
 

@@ -85,6 +85,7 @@ Accessible by tapping the **CC** badge at the top right of the calculator facepl
 - **Key Trigger**: Choose when keys trigger (`On release` by default, or `On press`).
 - **Orientation**: Choose between `Auto` (full sensor), `Lock Landscape`, or `System`.
 - **Decimal Separator**: Select the decimal and thousands separator format (`Dot (1,234.56)` by default, or `Comma (1.234,56)`).
+- **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with `; <mnemonic>` comments, with menu options to **Load Program**, **Save Program**, and **Clear Program** while preserving stack and data registers.
 - **Reset Calculator**: Clear and reset the active calculator's memory to factory defaults.
 - **About Classic Calc**: View version details and project repository link.
 
