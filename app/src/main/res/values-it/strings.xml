@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">Impossibile salvare il programma</string>
     <string name="Program_Load_Failed">Impossibile caricare il programma</string>
     <string name="Program_Mode_Mismatch_Message">Questo programma è per %1$s, mentre la modalità attuale è %2$s. Caricare comunque?</string>
+    <string name="Help">Guida</string>
+    <string name="Program_Editor_Help_Title">Guida dell\'editor programmi</string>
+    <string name="Help_Section_Features">Funzioni dell\'editor</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Applica&lt;/b&gt;: Convalida il testo e lo scrive nella memoria programmi della calcolatrice attiva. Numeri di passo e commenti ; &amp;lt;mnemonico&amp;gt; vengono formattati automaticamente. Stack e registri vengono preservati.\n• &lt;b&gt;Carica programma&lt;/b&gt;: Importa un file .txt e lo carica nella calcolatrice.\n• &lt;b&gt;Salva programma&lt;/b&gt;: Esporta il testo attuale in un file .txt senza modificare la memoria della calcolatrice.\n• &lt;b&gt;Cancella programma&lt;/b&gt;: Cancella tutti i passi mantenendo intatti i registri.</string>
+    <string name="Help_Section_Format">Formato base del programma</string>
+    <string name="Help_Body_Format">Ogni riga rappresenta &lt;b&gt;un passo del programma&lt;/b&gt;:\n• &lt;b&gt;Codici tasto&lt;/b&gt;: Uno o più codici per passo, separati da spazi o virgole (42 21 11 o 42,21,11). Quando digiti a mano bastano i soli codici.\n• &lt;b&gt;Numeri di riga e commenti (automatici)&lt;/b&gt;: Numeri di passo (01- o 001-), intestazione ; Mode: e commenti ; &amp;lt;mnemonico&amp;gt; vengono aggiunti automaticamente toccando &lt;b&gt;Applica&lt;/b&gt;.\n• &lt;b&gt;Commenti personalizzati&lt;/b&gt;: Tutto ciò che segue ; viene ignorato al caricamento.</string>
+    <string name="Help_Section_Keycodes">Come funzionano i codici tasto</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Cifre 0–9&lt;/b&gt;: Scritte come 0–9.\n• &lt;b&gt;Altri tasti&lt;/b&gt;: Due cifre &lt;b&gt;riga + colonna&lt;/b&gt; in &lt;b&gt;modalità orizzontale&lt;/b&gt; (4 righe × 10 colonne: riga 1–4 dall\'alto; col. 1–9 da sinistra, 0 per la colonna 10):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Registri / etichette con punto&lt;/b&gt;: .0–.9 (es. 44 .5 per STO .5).\n• &lt;b&gt;GTO su 12C / 12CP&lt;/b&gt;: Includere il passo di destinazione (43,33,05 o 43,33,005).</string>
+    <string name="Help_Section_Examples">Esempi</string>
+    <string name="Help_Example_Minimal_Caption">Programma minimo digitato a mano (eleva X al quadrato e ferma):</string>
+    <string name="Help_Example_12C_Caption">Dopo aver toccato Applica su CC 12C (numeri di riga e commenti aggiunti automaticamente):</string>
+    <string name="Help_Example_15C_Caption">CC 15C (etichetta A: salva R0, somma 1, ritorna):</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Limiti di passi&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Impostazioni</string>
     <string name="Show">Mostra</string>
     <string name="Always_On">Sempre attivo</string>

@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">プログラムの保存に失敗しました</string>
     <string name="Program_Load_Failed">プログラムの読み込みに失敗しました</string>
     <string name="Program_Mode_Mismatch_Message">このプログラムは %1$s 用ですが、現在のモードは %2$s です。読み込みますか?</string>
+    <string name="Help">ヘルプ</string>
+    <string name="Program_Editor_Help_Title">プログラムエディタのヘルプ</string>
+    <string name="Help_Section_Features">エディタの機能</string>
+    <string name="Help_Body_Features">• &lt;b&gt;適用&lt;/b&gt;: テキストを検証し、現在の電卓のプログラムメモリへ書き込みます。ステップ番号と ; &amp;lt;ニーモニック&amp;gt; コメントは自動整形され、スタックやレジスタは保持されます。\n• &lt;b&gt;プログラムを読み込む&lt;/b&gt;: .txt ファイルを電卓へ読み込みます。\n• &lt;b&gt;プログラムを保存&lt;/b&gt;: 電卓メモリを変更せずにエディタの内容を .txt ファイルへ書き出します。\n• &lt;b&gt;プログラムを消去&lt;/b&gt;: レジスタを保持したまま全プログラムステップを消去します。</string>
+    <string name="Help_Section_Format">プログラム形式の基本</string>
+    <string name="Help_Body_Format">1 行につき &lt;b&gt;1 ステップ&lt;/b&gt;を記述します:\n• &lt;b&gt;キーコード&lt;/b&gt;: 空白またはカンマ区切りで 1 つ以上のキーコードを記述します (42 21 11 や 42,21,11)。手入力時はキーコードだけで構いません。\n• &lt;b&gt;行番号とコメント (自動付与)&lt;/b&gt;: &lt;b&gt;適用&lt;/b&gt; をタップすると、行番号 (01- や 001-)、; Mode: ヘッダー、および ; &amp;lt;ニーモニック&amp;gt; コメントが自動的に追加・整形されます。\n• &lt;b&gt;任意のコメント&lt;/b&gt;: ; 以降は読み込み時に無視されます。</string>
+    <string name="Help_Section_Keycodes">キーコードの仕組み</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;数字 0–9&lt;/b&gt;: そのまま 0–9 と記述します。\n• &lt;b&gt;その他のキー&lt;/b&gt;: &lt;b&gt;横画面モード&lt;/b&gt;のキー配列 (4 行 × 10 列) における 2 桁の &lt;b&gt;行 + 列&lt;/b&gt; 番号 (上から 1–4 行、左から 1–9 列、10 列目は 0):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;ドットレジスタ / ラベル&lt;/b&gt;: .0–.9 (例: STO .5 は 44 .5)。\n• &lt;b&gt;12C / 12CP の GTO&lt;/b&gt;: 飛び先ステップを含めます (43,33,05 や 43,33,005)。</string>
+    <string name="Help_Section_Examples">記述例</string>
+    <string name="Help_Example_Minimal_Caption">手入力の最小プログラム例 (X を 2 乗して停止):</string>
+    <string name="Help_Example_12C_Caption">CC 12C で「適用」タップ後 (行番号とコメントが自動追加):</string>
+    <string name="Help_Example_15C_Caption">CC 15C (ラベル A: R0 に保存し 1 を足して戻る):</string>
+    <string name="Help_Step_Limits">&lt;b&gt;最大ステップ数&lt;/b&gt;: CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
     <string name="Settings">設定</string>
     <string name="Show">表示</string>
     <string name="Always_On">常時オン</string>

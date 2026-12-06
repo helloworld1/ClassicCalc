@@ -28,11 +28,11 @@
 | :---: |
 | [![CC 15C Landscape](arts/06_15c_landscape_complex.png)](arts/06_15c_landscape_complex.png) |
 
-### Quick Guide & Settings
+### Quick Guide, Settings & Program Editor
 
-| Quick Guide Reference Plate | Settings |
-| :---: | :---: |
-| [![Quick Guide](arts/07_quick_guide.png)](arts/07_quick_guide.png) | [![Settings](arts/08_settings.png)](arts/08_settings.png) |
+| Quick Guide Reference Plate | Settings | Program Editor |
+| :---: | :---: | :---: |
+| [![Quick Guide](arts/07_quick_guide.png)](arts/07_quick_guide.png) | [![Settings](arts/08_settings.png)](arts/08_settings.png) | [![Program Editor](arts/09_program_editor.png)](arts/09_program_editor.png) |
 
 ---
 
@@ -85,7 +85,7 @@ Accessible by tapping the **CC** badge at the top right of the calculator facepl
 - **Key Trigger**: Choose when keys trigger (`On release` by default, or `On press`).
 - **Orientation**: Choose between `Auto` (full sensor), `Lock Landscape`, or `System`.
 - **Decimal Separator**: Select the decimal and thousands separator format (`Dot (1,234.56)` by default, or `Comma (1.234,56)`).
-- **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with `; <mnemonic>` comments, with menu options to **Load Program**, **Save Program**, and **Clear Program** while preserving stack and data registers.
+- **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with `; <mnemonic>` comments, with menu options to **Load Program**, **Save Program**, **Clear Program**, and view built-in **Help** while preserving stack and data registers.
 - **Reset Calculator**: Clear and reset the active calculator's memory to factory defaults.
 - **About Classic Calc**: View version details and project repository link.
 

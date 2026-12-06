@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">Échec de l\'enregistrement du programme</string>
     <string name="Program_Load_Failed">Échec du chargement du programme</string>
     <string name="Program_Mode_Mismatch_Message">Ce programme est conçu pour %1$s, alors que le mode actuel est %2$s. Charger quand même ?</string>
+    <string name="Help">Aide</string>
+    <string name="Program_Editor_Help_Title">Aide de l\'éditeur de programme</string>
+    <string name="Help_Section_Features">Fonctionnalités de l\'éditeur</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Appliquer&lt;/b&gt; : Valide le texte et l\'écrit dans la mémoire programme de la calculatrice active. Les numéros de pas et commentaires ; &amp;lt;mnémonique&amp;gt; sont formatés automatiquement. La pile et les registres sont conservés.\n• &lt;b&gt;Charger un programme&lt;/b&gt; : Importe un fichier .txt dans la calculatrice.\n• &lt;b&gt;Enregistrer le programme&lt;/b&gt; : Exporte le texte actuel vers un fichier .txt sans modifier la mémoire de la calculatrice.\n• &lt;b&gt;Effacer le programme&lt;/b&gt; : Efface tous les pas du programme tout en conservant les registres.</string>
+    <string name="Help_Section_Format">Format du programme</string>
+    <string name="Help_Body_Format">Chaque ligne représente &lt;b&gt;un pas de programme&lt;/b&gt; :\n• &lt;b&gt;Codes de touches&lt;/b&gt; : Un ou plusieurs codes par pas, séparés par des espaces ou virgules (42 21 11 ou 42,21,11). Seuls les codes sont nécessaires à la saisie.\n• &lt;b&gt;Numéros de ligne et commentaires (automatiques)&lt;/b&gt; : Les numéros de pas (01- ou 001-), l\'en-tête ; Mode: et les commentaires ; &amp;lt;mnémonique&amp;gt; sont ajoutés automatiquement en appuyant sur &lt;b&gt;Appliquer&lt;/b&gt;.\n• &lt;b&gt;Commentaires libres&lt;/b&gt; : Tout ce qui suit ; est ignoré au chargement.</string>
+    <string name="Help_Section_Keycodes">Fonctionnement des codes de touches</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Chiffres 0–9&lt;/b&gt; : Écrits directement 0–9.\n• &lt;b&gt;Autres touches&lt;/b&gt; : Deux chiffres &lt;b&gt;ligne + colonne&lt;/b&gt; en &lt;b&gt;mode paysage&lt;/b&gt; (4 lignes × 10 colonnes : ligne 1–4 depuis le haut ; col. 1–9 depuis la gauche, 0 pour la colonne 10) :\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Registres / étiquettes décimaux&lt;/b&gt; : .0–.9 (ex. 44 .5 pour STO .5).\n• &lt;b&gt;GTO sur 12C / 12CP&lt;/b&gt; : Inclure le pas cible (43,33,05 ou 43,33,005).</string>
+    <string name="Help_Section_Examples">Exemples</string>
+    <string name="Help_Example_Minimal_Caption">Programme minimal saisi à la main (élever X au carré et arrêter) :</string>
+    <string name="Help_Example_12C_Caption">Après appui sur Appliquer en CC 12C (numéros de ligne et commentaires ajoutés automatiquement) :</string>
+    <string name="Help_Example_15C_Caption">CC 15C (étiquette A : stocker R0, ajouter 1, retour) :</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Limites de pas&lt;/b&gt; : CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Paramètres</string>
     <string name="Show">Afficher</string>
     <string name="Always_On">Toujours allumé</string>

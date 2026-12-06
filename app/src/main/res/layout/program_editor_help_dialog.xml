@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingLeft="24.0dp"
+    android:paddingTop="12.0dp"
+    android:paddingRight="24.0dp"
+    android:paddingBottom="4.0dp"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/Help_Section_Features"
+            android:textColor="@color/settings_accent"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/helpFeaturesBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14.0dp"
+            android:text="@string/Help_Section_Format"
+            android:textColor="@color/settings_accent"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/helpFormatBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14.0dp"
+            android:text="@string/Help_Section_Keycodes"
+            android:textColor="@color/settings_accent"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/helpKeycodesBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14.0dp"
+            android:text="@string/Help_Section_Examples"
+            android:textColor="@color/settings_accent"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:text="@string/Help_Example_Minimal_Caption"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:background="@drawable/program_editor_card_bg"
+            android:fontFamily="monospace"
+            android:lineSpacingMultiplier="1.15"
+            android:padding="10.0dp"
+            android:text="@string/program_help_example_minimal"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10.0dp"
+            android:text="@string/Help_Example_12C_Caption"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:background="@drawable/program_editor_card_bg"
+            android:fontFamily="monospace"
+            android:lineSpacingMultiplier="1.15"
+            android:padding="10.0dp"
+            android:text="@string/program_help_example_12c"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10.0dp"
+            android:text="@string/Help_Example_15C_Caption"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4.0dp"
+            android:background="@drawable/program_editor_card_bg"
+            android:fontFamily="monospace"
+            android:lineSpacingMultiplier="1.15"
+            android:padding="10.0dp"
+            android:text="@string/program_help_example_15c"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@+id/helpStepLimitsText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14.0dp"
+            android:lineSpacingMultiplier="1.2"
+            android:textColor="@color/settings_text_primary"
+            android:textSize="13.0sp" />
+    </LinearLayout>
+</ScrollView>

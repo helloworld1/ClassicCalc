@@ -11,7 +11,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.Html;
 import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowInsets;
@@ -279,6 +281,10 @@ public class ProgramEditorActivity extends Activity {
                 }
                 if (id == R.id.menu_clear_program) {
                     showClearProgramConfirmDialog();
+                    return true;
+                }
+                if (id == R.id.menu_help) {
+                    showHelpDialog();
                     return true;
                 }
                 return false;
@@ -570,6 +576,33 @@ public class ProgramEditorActivity extends Activity {
                 .create();
         this.activeDialog.show();
         SettingsActivity.tintDialogButtons(this, this.activeDialog);
+    }
+
+    private void showHelpDialog() {
+        dismissActiveDialog();
+        View helpView =
+                LayoutInflater.from(this).inflate(R.layout.program_editor_help_dialog, null);
+        bindHtmlText(helpView, R.id.helpFeaturesBody, R.string.Help_Body_Features);
+        bindHtmlText(helpView, R.id.helpFormatBody, R.string.Help_Body_Format);
+        bindHtmlText(helpView, R.id.helpKeycodesBody, R.string.Help_Body_Keycodes);
+        bindHtmlText(helpView, R.id.helpStepLimitsText, R.string.Help_Step_Limits);
+
+        this.activeDialog = new AlertDialog.Builder(this, R.style.SettingsDialogTheme)
+                .setIcon((Drawable) null)
+                .setTitle(R.string.Program_Editor_Help_Title)
+                .setView(helpView)
+                .setPositiveButton(R.string.Close, (DialogInterface.OnClickListener) null)
+                .create();
+        this.activeDialog.show();
+        SettingsActivity.tintDialogButtons(this, this.activeDialog);
+    }
+
+    private void bindHtmlText(View root, int viewId, int stringResId) {
+        TextView textView = (TextView) root.findViewById(viewId);
+        if (textView != null) {
+            String html = getString(stringResId).replace("\n", "<br/>");
+            textView.setText(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY));
+        }
     }
 
     private void dismissActiveDialog() {

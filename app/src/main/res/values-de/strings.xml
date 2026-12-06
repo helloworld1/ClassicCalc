@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">Programm konnte nicht gespeichert werden</string>
     <string name="Program_Load_Failed">Programm konnte nicht geladen werden</string>
     <string name="Program_Mode_Mismatch_Message">Dieses Programm ist für %1$s, aber der aktuelle Modus ist %2$s. Trotzdem laden?</string>
+    <string name="Help">Hilfe</string>
+    <string name="Program_Editor_Help_Title">Programmeditor-Hilfe</string>
+    <string name="Help_Section_Features">Editor-Funktionen</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Übernehmen&lt;/b&gt;: Prüft den Text und schreibt ihn in den Programmspeicher des aktiven Rechners. Schrittnummern und ; &amp;lt;Mnemonic&amp;gt;-Kommentare werden automatisch formatiert. Stack-, Speicher- und Finanzregister bleiben erhalten.\n• &lt;b&gt;Programm laden&lt;/b&gt;: Importiert eine .txt-Programmdatei in den Rechner.\n• &lt;b&gt;Programm speichern&lt;/b&gt;: Exportiert den aktuellen Editortext als .txt-Datei, ohne den Rechnerspeicher zu ändern.\n• &lt;b&gt;Programm löschen&lt;/b&gt;: Löscht alle Programmschritte im aktiven Rechner, wobei Register erhalten bleiben.</string>
+    <string name="Help_Section_Format">Programmformat</string>
+    <string name="Help_Body_Format">Jede Zeile entspricht &lt;b&gt;einem Programmschritt&lt;/b&gt;:\n• &lt;b&gt;Tastencodes&lt;/b&gt;: Ein oder mehrere Codes pro Schritt, getrennt durch Leerzeichen oder Kommas (42 21 11 oder 42,21,11). Beim Handtippen reichen die Tastencodes.\n• &lt;b&gt;Zeilennummern &amp;amp; Kommentare (automatisch)&lt;/b&gt;: Schrittnummern (01- oder 001-), der ; Mode:-Header und ; &amp;lt;Mnemonic&amp;gt;-Kommentare werden beim Tippen auf &lt;b&gt;Übernehmen&lt;/b&gt; automatisch ergänzt.\n• &lt;b&gt;Eigene Kommentare&lt;/b&gt;: Alles nach ; wird beim Laden ignoriert.</string>
+    <string name="Help_Section_Keycodes">Aufbau der Tastencodes</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Ziffern 0–9&lt;/b&gt;: Direkt als 0–9 geschrieben.\n• &lt;b&gt;Andere Tasten&lt;/b&gt;: Zweistellige &lt;b&gt;Zeile + Spalte&lt;/b&gt;-Position im &lt;b&gt;Querformat&lt;/b&gt; (4 Zeilen × 10 Spalten: Zeile 1–4 von oben; Spalte 1–9 von links, 0 für Spalte 10):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Punktregister / Labels&lt;/b&gt;: .0–.9 (z. B. 44 .5 für STO .5).\n• &lt;b&gt;12C / 12CP GTO&lt;/b&gt;: Mit Zielschritt angeben (43,33,05 oder 43,33,005).</string>
+    <string name="Help_Section_Examples">Beispiele</string>
+    <string name="Help_Example_Minimal_Caption">Minimales handgetipptes Programm (X quadrieren und stoppen):</string>
+    <string name="Help_Example_12C_Caption">Nach Tippen auf Übernehmen beim CC 12C (Zeilennummern &amp; Kommentare automatisch ergänzt):</string>
+    <string name="Help_Example_15C_Caption">CC 15C (Label A: R0 speichern, 1 addieren, zurückkehren):</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Schrittgrenzen&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Einstellungen</string>
     <string name="Show">Anzeigen</string>
     <string name="Always_On">Immer eingeschaltet</string>

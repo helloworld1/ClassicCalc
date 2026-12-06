@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">保存程序失败</string>
     <string name="Program_Load_Failed">加载程序失败</string>
     <string name="Program_Mode_Mismatch_Message">此程序适用于 %1$s，而当前模式为 %2$s。仍要加载吗？</string>
+    <string name="Help">帮助</string>
+    <string name="Program_Editor_Help_Title">程序编辑器帮助</string>
+    <string name="Help_Section_Features">编辑器功能</string>
+    <string name="Help_Body_Features">• &lt;b&gt;应用&lt;/b&gt;：验证文本并写入当前计算器的程序内存，自动格式化步号和 ; &amp;lt;助记符&amp;gt; 注释，同时保留堆栈、存储和财务寄存器。\n• &lt;b&gt;加载程序&lt;/b&gt;：导入 .txt 程序文件并加载到计算器中。\n• &lt;b&gt;保存程序&lt;/b&gt;：将当前编辑器文本导出为 .txt 文件，不修改计算器内存。\n• &lt;b&gt;清空程序&lt;/b&gt;：清空当前计算器的所有程序步，保留寄存器数据。</string>
+    <string name="Help_Section_Format">程序格式基础</string>
+    <string name="Help_Body_Format">每行代表&lt;b&gt;一个程序步&lt;/b&gt;：\n• &lt;b&gt;键码&lt;/b&gt;：每步包含一个或多个键码，用空格或逗号分隔（如 42 21 11 或 42,21,11）。手输程序时只需输入键码。\n• &lt;b&gt;行号与注释（自动生成）&lt;/b&gt;：点击&lt;b&gt;应用&lt;/b&gt;后，会自动添加并对齐行号（01- 或 001-）、; Mode: 头信息以及 ; &amp;lt;助记符&amp;gt; 注释。\n• &lt;b&gt;自定义注释&lt;/b&gt;：加载时分号 ; 后的内容会被忽略。</string>
+    <string name="Help_Section_Keycodes">键码规则</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;数字键 0–9&lt;/b&gt;：直接写为 0–9。\n• &lt;b&gt;其他按键&lt;/b&gt;：按&lt;b&gt;横屏模式&lt;/b&gt;键盘布局（4 行 × 10 列）使用两位&lt;b&gt;行 + 列&lt;/b&gt;编号（从上到下第 1–4 行；从左到右第 1–9 列，第 10 列记为 0）：\n\u00A0\u00A0– 36 = ENTER，31 = R/S\n\u00A0\u00A0– 42 = f，43 = g，44 = STO，45 = RCL\n\u00A0\u00A0– 10 = ÷，20 = ×，30 = -，40 = +\n• &lt;b&gt;小数点寄存器 / 标签&lt;/b&gt;：.0–.9（例如 STO .5 写为 44 .5）。\n• &lt;b&gt;12C / 12CP 的 GTO&lt;/b&gt;：需包含目标步号（如 43,33,05 或 43,33,005）。</string>
+    <string name="Help_Section_Examples">示例</string>
+    <string name="Help_Example_Minimal_Caption">最简手输程序（计算 X 的平方并停止）：</string>
+    <string name="Help_Example_12C_Caption">在 CC 12C 上点击“应用”后（自动添加行号和注释）：</string>
+    <string name="Help_Example_15C_Caption">CC 15C（标签 A：存入 R0，加 1 并返回）：</string>
+    <string name="Help_Step_Limits">&lt;b&gt;步数上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
     <string name="Settings">设置</string>
     <string name="Show">显示</string>
     <string name="Always_On">屏幕常亮</string>

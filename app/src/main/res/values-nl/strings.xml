@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">Opslaan van programma mislukt</string>
     <string name="Program_Load_Failed">Laden van programma mislukt</string>
     <string name="Program_Mode_Mismatch_Message">Dit programma is voor %1$s, terwijl de huidige modus %2$s is. Toch laden?</string>
+    <string name="Help">Help</string>
+    <string name="Program_Editor_Help_Title">Hulp bij programma-editor</string>
+    <string name="Help_Section_Features">Editorfuncties</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Toepassen&lt;/b&gt;: Valideert de tekst en schrijft deze naar het programmageheugen van de actieve rekenmachine. Stapnummers en ; &amp;lt;mnemonic&amp;gt;-opmerkingen worden automatisch opgemaakt. Stack en registers blijven behouden.\n• &lt;b&gt;Programma laden&lt;/b&gt;: Importeert een .txt-bestand in de rekenmachine.\n• &lt;b&gt;Programma opslaan&lt;/b&gt;: Exporteert de huidige tekst naar een .txt-bestand zonder het rekenmachinegeheugen te wijzigen.\n• &lt;b&gt;Programma wissen&lt;/b&gt;: Wist alle programmastappen met behoud van registers.</string>
+    <string name="Help_Section_Format">Basisindeling van programma\'s</string>
+    <string name="Help_Body_Format">Elke regel vertegenwoordigt &lt;b&gt;één programmastap&lt;/b&gt;:\n• &lt;b&gt;Toetscodes&lt;/b&gt;: Eén of meer codes per stap, gescheiden door spaties of komma\'s (42 21 11 of 42,21,11). Bij handmatig typen zijn alleen toetscodes nodig.\n• &lt;b&gt;Regelnummers &amp;amp; opmerkingen (automatisch)&lt;/b&gt;: Stapnummers (01- of 001-), de ; Mode:-koptekst en ; &amp;lt;mnemonic&amp;gt;-opmerkingen worden automatisch toegevoegd wanneer u op &lt;b&gt;Toepassen&lt;/b&gt; tikt.\n• &lt;b&gt;Eigen opmerkingen&lt;/b&gt;: Alles na ; wordt bij het laden genegeerd.</string>
+    <string name="Help_Section_Keycodes">Hoe toetscodes werken</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Cijfers 0–9&lt;/b&gt;: Geschreven als 0–9.\n• &lt;b&gt;Andere toetsen&lt;/b&gt;: Tweecijferige &lt;b&gt;rij + kolom&lt;/b&gt;-positie in &lt;b&gt;liggende stand&lt;/b&gt; (4 rijen × 10 kolommen: rij 1–4 van boven; kol. 1–9 van links, 0 voor kolom 10):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Puntregisters / labels&lt;/b&gt;: .0–.9 (bijv. 44 .5 voor STO .5).\n• &lt;b&gt;12C / 12CP GTO&lt;/b&gt;: Inclusief doelstap (43,33,05 of 43,33,005).</string>
+    <string name="Help_Section_Examples">Voorbeelden</string>
+    <string name="Help_Example_Minimal_Caption">Minimaal handmatig getypt programma (kwadrateer X en stop):</string>
+    <string name="Help_Example_12C_Caption">Na tikken op Toepassen op CC 12C (regelnummers en opmerkingen automatisch toegevoegd):</string>
+    <string name="Help_Example_15C_Caption">CC 15C (label A: sla R0 op, tel 1 op, keer terug):</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Staplimieten&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Instellingen</string>
     <string name="Show">Tonen</string>
     <string name="Always_On">Altijd aan</string>

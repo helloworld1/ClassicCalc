@@ -9,4 +9,7 @@
     <item
         android:id="@+id/menu_clear_program"
         android:title="@string/Clear_Program" />
+    <item
+        android:id="@+id/menu_help"
+        android:title="@string/Help" />
 </menu>

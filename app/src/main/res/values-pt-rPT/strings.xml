@@ -28,6 +28,19 @@
     <string name="Program_Save_Failed">Falha ao salvar o programa</string>
     <string name="Program_Load_Failed">Falha ao carregar o programa</string>
     <string name="Program_Mode_Mismatch_Message">Este programa é para %1$s, mas o modo atual é %2$s. Carregar mesmo assim?</string>
+    <string name="Help">Ajuda</string>
+    <string name="Program_Editor_Help_Title">Ajuda do Editor de Programas</string>
+    <string name="Help_Section_Features">Funcionalidades do editor</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Aplicar&lt;/b&gt;: Valida o texto e grava-o na memória de programas da calculadora ativa. Números de passo e comentários ; &amp;lt;mnemónico&amp;gt; são formatados automaticamente. A pilha e os registos são preservados.\n• &lt;b&gt;Carregar programa&lt;/b&gt;: Importa um ficheiro .txt para a calculadora.\n• &lt;b&gt;Salvar programa&lt;/b&gt;: Exporta o texto atual para um ficheiro .txt sem alterar a memória da calculadora.\n• &lt;b&gt;Limpar programa&lt;/b&gt;: Apaga todos os passos do programa mantendo os registos intactos.</string>
+    <string name="Help_Section_Format">Formato básico do programa</string>
+    <string name="Help_Body_Format">Cada linha representa &lt;b&gt;um passo do programa&lt;/b&gt;:\n• &lt;b&gt;Códigos de tecla&lt;/b&gt;: Um ou mais códigos por passo, separados por espaços ou vírgulas (42 21 11 ou 42,21,11). Ao digitar manualmente, bastam os códigos.\n• &lt;b&gt;Números de linha e comentários (automáticos)&lt;/b&gt;: Números de passo (01- ou 001-), cabeçalho ; Mode: e comentários ; &amp;lt;mnemónico&amp;gt; são adicionados automaticamente ao tocar em &lt;b&gt;Aplicar&lt;/b&gt;.\n• &lt;b&gt;Comentários personalizados&lt;/b&gt;: Tudo após ; é ignorado ao carregar.</string>
+    <string name="Help_Section_Keycodes">Como funcionam os códigos de tecla</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Dígitos 0–9&lt;/b&gt;: Escritos como 0–9.\n• &lt;b&gt;Outras teclas&lt;/b&gt;: Dois dígitos de &lt;b&gt;linha + coluna&lt;/b&gt; no &lt;b&gt;modo horizontal&lt;/b&gt; (4 linhas × 10 colunas: linha 1–4 de cima; col. 1–9 da esquerda, 0 para a coluna 10):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Registos / rótulos com ponto&lt;/b&gt;: .0–.9 (ex.: 44 .5 para STO .5).\n• &lt;b&gt;GTO na 12C / 12CP&lt;/b&gt;: Inclua o passo de destino (43,33,05 ou 43,33,005).</string>
+    <string name="Help_Section_Examples">Exemplos</string>
+    <string name="Help_Example_Minimal_Caption">Programa mínimo digitado à mão (elevar X ao quadrado e parar):</string>
+    <string name="Help_Example_12C_Caption">Após tocar em Aplicar na CC 12C (números de linha e comentários adicionados automaticamente):</string>
+    <string name="Help_Example_15C_Caption">CC 15C (rótulo A: guardar R0, somar 1, regressar):</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Limites de passos&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Configurações</string>
     <string name="Show">Mostrar</string>
     <string name="Always_On">Sempre ligado</string>

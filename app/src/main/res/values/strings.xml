@@ -29,6 +29,22 @@
     <string name="Program_Save_Failed">Failed to save program</string>
     <string name="Program_Load_Failed">Failed to load program</string>
     <string name="Program_Mode_Mismatch_Message">This program is for %1$s, while the current mode is %2$s. Load anyway?</string>
+    <string name="Help">Help</string>
+    <string name="Program_Editor_Help_Title">Program Editor Help</string>
+    <string name="Help_Section_Features">Editor Features</string>
+    <string name="Help_Body_Features">• &lt;b&gt;Apply&lt;/b&gt;: Validates the editor text and writes it to the active calculator\'s program memory. Step numbers and ; &amp;lt;mnemonic&amp;gt; comments are formatted automatically. Stack, storage, and financial registers are preserved.\n• &lt;b&gt;Load Program&lt;/b&gt;: Imports a .txt program file and loads it into the calculator.\n• &lt;b&gt;Save Program&lt;/b&gt;: Exports the current editor text to a .txt file without modifying calculator memory.\n• &lt;b&gt;Clear Program&lt;/b&gt;: Erases all program steps in the active calculator while keeping registers intact.</string>
+    <string name="Help_Section_Format">Program Format Basics</string>
+    <string name="Help_Body_Format">Each line represents &lt;b&gt;one program step&lt;/b&gt;:\n• &lt;b&gt;Keycodes&lt;/b&gt;: One or more keycodes per step, separated by spaces or commas (42 21 11 or 42,21,11). Only keycodes are needed when typing by hand.\n• &lt;b&gt;Line numbers &amp;amp; comments (auto-added)&lt;/b&gt;: Step numbers (01- or 001-), the ; Mode: header, and ; &amp;lt;mnemonic&amp;gt; comments are automatically added and aligned when you tap &lt;b&gt;Apply&lt;/b&gt;.\n• &lt;b&gt;Custom comments&lt;/b&gt;: Anything after ; is ignored when loading.</string>
+    <string name="Help_Section_Keycodes">How Keycodes Work</string>
+    <string name="Help_Body_Keycodes">• &lt;b&gt;Digits 0–9&lt;/b&gt;: Written as 0–9.\n• &lt;b&gt;Other keys&lt;/b&gt;: Two-digit &lt;b&gt;row + column&lt;/b&gt; position in &lt;b&gt;landscape mode&lt;/b&gt; (4 rows × 10 columns: row 1–4 from top; col 1–9 from left, 0 for column 10):\n\u00A0\u00A0– 36 = ENTER, 31 = R/S\n\u00A0\u00A0– 42 = f, 43 = g, 44 = STO, 45 = RCL\n\u00A0\u00A0– 10 = ÷, 20 = ×, 30 = -, 40 = +\n• &lt;b&gt;Dot registers / labels&lt;/b&gt;: .0–.9 (e.g., 44 .5 for STO .5).\n• &lt;b&gt;12C / 12CP GTO&lt;/b&gt;: Include the target step (43,33,05 or 43,33,005).</string>
+    <string name="Help_Section_Examples">Examples</string>
+    <string name="Help_Example_Minimal_Caption">Minimal hand-typed program (square X and stop):</string>
+    <string name="program_help_example_minimal" translatable="false">36\n20\n31</string>
+    <string name="Help_Example_12C_Caption">After tapping Apply on CC 12C (line numbers &amp; comments added automatically):</string>
+    <string name="program_help_example_12c" translatable="false">; Mode: 12C\n01- 36       ; ENTER\n02- 20       ; ×\n03- 31       ; R/S</string>
+    <string name="Help_Example_15C_Caption">CC 15C (label A: store R0, add 1, return):</string>
+    <string name="program_help_example_15c" translatable="false">; Mode: 15C\n001- 42,21,11 ; f LBL A\n002- 44 0     ; STO 0\n003- 1        ; 1\n004- 40       ; +\n005- 43 32    ; g RTN</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Step Limits&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
     <string name="Settings">Settings</string>
     <string name="Show">Show</string>
     <string name="Always_On">Always on</string>
