@@ -1,4 +1,4 @@
-Classic Calc reúne tres icónicas calculadoras financieras y científicas de la serie Voyager en una sola aplicación Android desarrollada en Java puro: CC 12C Financiera, CC 12C Platinum y CC 15C Científica.
+Classic Calc es una recreación completamente gratuita, sin anuncios y de código abierto de las calculadoras financieras y científicas de la serie Voyager para Android en una sola aplicación: 12C Financiera, 12C Platinum y 15C Científica.
 
 Modos de calculadora:
 - CC 12C Financiera: Auténtica notación polaca inversa (RPN) con pila de 4 niveles, valor temporal del dinero (TVM), análisis de flujos de caja (NPV e IRR), amortización, precio y rendimiento de bonos (YTM), depreciación (SL, SOYD, DB), aritmética de fechas, estadística bivariante / regresión lineal y programación por pulsaciones
@@ -6,8 +6,9 @@ Modos de calculadora:
 - CC 15C Científica: Calculadora científica programable RPN con funciones trigonométricas e hiperbólicas (DEG/RAD/GRD), números complejos, operaciones matriciales, resolución numérica (SOLVE) e integración, factoriales, permutaciones, combinaciones, números aleatorios y programación completa (LBL, GSB, RTN, indicadores, ISG/DSE y direccionamiento indirecto)
 
 Características:
-- Pantalla LCD personalizada de 7 segmentos con indicadores de estado auténticos (RPN, ALG, f, g, BEGIN, G/RAD, D.MY, C, PRGM)
+- Pantalla LCD personalizada de 7 segmentos con indicadores de estado auténticos (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Diseños completos de 39 teclas en orientación vertical y horizontal para cada calculadora
+- Editor de programas integrado para ver, editar, cargar y guardar programas .txt con numeración de líneas automática, comentarios mnemónicos y ayuda
 - Guía rápida integrada con la placa de referencia trasera de cada modelo
 - Icono del lanzador dinámico según el modo activo y guardado automático del estado
-- Sonido de clic al pulsar teclas, intensidad de vibración ajustable, control de orientación (Automática, Bloquear horizontal, Sistema), interruptor de pantalla siempre activa, intercambio de separador decimal (EE. UU./Europa) y compatibilidad con tema claro y oscuro
+- Sonido de clic al pulsar teclas, intensidad de vibración ajustable, activación de tecla (Al soltar o Al pulsar), control de orientación (Automática, Bloquear horizontal, Sistema), interruptor de pantalla siempre activa, selector de separador decimal (Punto o Coma) y compatibilidad con tema claro y oscuro

@@ -1,4 +1,4 @@
-Classic Calc traz três icónicas calculadoras financeiras e científicas da série Voyager para Android numa única aplicação desenvolvida em Java puro: CC 12C Financeira, CC 12C Platinum e CC 15C Científica.
+Classic Calc é uma recriação completamente gratuita, sem anúncios e de código aberto das calculadoras financeiras e científicas da série Voyager para Android numa única aplicação: 12C Financeira, 12C Platinum e 15C Científica.
 
 Modos de calculadora:
 - CC 12C Financeira: Autêntica notação polaca inversa (RPN) com pilha de 4 níveis, valor temporal do dinheiro (TVM), análise de fluxos de caixa (NPV e IRR), amortização, preço e rendimento de obrigações (YTM), depreciação (SL, SOYD, DB), aritmética de datas, estatística bivariada / regressão linear e programação por teclas
@@ -6,8 +6,9 @@ Modos de calculadora:
 - CC 15C Científica: Calculadora científica RPN programável completa com funções trigonométricas e hiperbólicas (DEG/RAD/GRD), números complexos, operações matriciais, resolução numérica (SOLVE) e integração, fatoriais, permutações, combinações, números aleatórios e programação completa (LBL, GSB, RTN, sinalizadores, ISG/DSE e endereçamento indireto)
 
 Funcionalidades:
-- Ecrã LCD personalizado de 7 segmentos com indicadores de estado autênticos (RPN, ALG, f, g, BEGIN, G/RAD, D.MY, C, PRGM)
+- Ecrã LCD personalizado de 7 segmentos com indicadores de estado autênticos (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Disposições completas de 39 teclas em retrato e paisagem para cada modo de calculadora
+- Editor de programas integrado para ver, editar, carregar e salvar programas .txt com numeração automática de linhas, comentários mnemónicos e ajuda
 - Guia rápido integrado com a placa de referência traseira de cada modelo
 - Ícone dinâmico do iniciador correspondente ao modo ativo e gravação automática do estado
-- Som de clique das teclas configurável, intensidade da vibração, orientação (Automática, Fixar paisagem, Sistema), opção Sempre ligado, troca do separador decimal e suporte para tema claro e escuro
+- Som de clique das teclas configurável, intensidade da vibração, ativação de tecla (Ao soltar ou Ao premir), orientação (Automática, Fixar paisagem, Sistema), opção Sempre ligado, seletor de separador decimal (Ponto ou Vírgula) e suporte para tema claro e escuro

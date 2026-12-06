@@ -1,4 +1,4 @@
-Classic Calc brengt drie iconische financiële en wetenschappelijke rekenmachines uit de Voyager-serie samen in één pure Java Android-app: CC 12C Financieel, CC 12C Platinum en CC 15C Wetenschappelijk.
+Classic Calc is een volledig gratis, advertentievrije en open-source reconstructie van de financiële en wetenschappelijke rekenmachines uit de Voyager-serie voor Android in één app: 12C Financieel, 12C Platinum en 15C Wetenschappelijk.
 
 Rekenmachinemodi:
 - CC 12C Financieel: Authentieke Omgekeerde Poolse Notatie (RPN) met 4-niveaustack, tijdswaarde van geld (TVM), kasstroomanalyse (NPV & IRR), aflossing, obligatiekoers en rendement (YTM), afschrijving (SL, SOYD, DB), datumberekeningen, statistiek met twee variabelen / lineaire regressie en toetsprogrammering
@@ -6,8 +6,9 @@ Rekenmachinemodi:
 - CC 15C Wetenschappelijk: Volledig programmeerbare wetenschappelijke RPN-rekenmachine met goniometrische en hyperbolische functies (DEG/RAD/GRD), complexe getallen, matrixbewerkingen, numerieke SOLVE en integratie, faculteit, permutaties, combinaties, willekeurige getallen en uitgebreide programmering (LBL, GSB, RTN, vlaggen, ISG/DSE, indirecte adressering)
 
 Functies:
-- Aangepast 7-segments LCD-scherm met authentieke statusindicatoren (RPN, ALG, f, g, BEGIN, G/RAD, D.MY, C, PRGM)
+- Aangepast 7-segments LCD-scherm met authentieke statusindicatoren (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Volwaardige 39-toetsenindelingen in zowel staande als liggende stand voor elke rekenmachinemodus
+- Ingebouwde programma-editor om .txt-programma's te bekijken, bewerken, laden en opslaan met automatische regelnummers, mnemonic-opmerkingen en hulp
 - Ingebouwde snelstartgids met de referentieplaat voor elk model
 - Dynamisch startpictogram dat overeenkomt met de actieve modus en automatisch opslaan van de status
-- Instelbaar toetsklikgeluid, trillingssterkte, schermstand (Automatisch, Liggend vergrendelen, Systeem), Altijd aan-schakelaar, wisselen van decimaalteken en ondersteuning voor licht en donker thema
+- Instelbaar toetsklikgeluid, trillingssterkte, toetsactivering (Bij loslaten of Bij indrukken), schermstand (Automatisch, Liggend vergrendelen, Systeem), Altijd aan-schakelaar, keuze van decimaalteken (Punt of Komma) en ondersteuning voor licht en donker thema

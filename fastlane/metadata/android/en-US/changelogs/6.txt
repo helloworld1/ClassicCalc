@@ -1,0 +1,5 @@
+- Added Program Editor in Settings to view, edit, load, and save .txt keystroke programs with automatic line numbers, mnemonic comments, and built-in Help
+- Added Key Trigger setting (On release or On press)
+- Updated Decimal Separator setting to a clear dropdown selector
+- Added Traditional Chinese (zh-TW / zh-HK) translations
+- Removed unused internet permissions

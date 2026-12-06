@@ -1,4 +1,4 @@
-Classic Calc porta su Android tre celebri calcolatrici finanziarie e scientifiche della serie Voyager in un'unica app scritta interamente in Java: CC 12C Finanziaria, CC 12C Platinum e CC 15C Scientifica.
+Classic Calc è una ricreazione completamente gratuita, senza pubblicità e open source delle calcolatrici finanziarie e scientifiche della serie Voyager per Android in un'unica app: 12C Finanziaria, 12C Platinum e 15C Scientifica.
 
 Modalità calcolatrice:
 - CC 12C Finanziaria: Autentica notazione polacca inversa (RPN) con stack a 4 livelli, valore temporale del denaro (TVM), analisi dei flussi di cassa (NPV e IRR), ammortamento, prezzo e rendimento obbligazionario (YTM), deprezzamento (SL, SOYD, DB), calcolo delle date, statistiche a due variabili / regressione lineare e programmazione dei tasti
@@ -6,8 +6,9 @@ Modalità calcolatrice:
 - CC 15C Scientifica: Calcolatrice scientifica RPN programmabile completa con funzioni trigonometriche e iperboliche (DEG/RAD/GRD), numeri complessi, operazioni con matrici, risoluzione numerica (SOLVE) e integrazione, fattoriali, permutazioni, combinazioni, numeri casuali e programmazione completa (LBL, GSB, RTN, flag, ISG/DSE, indirizzamento indiretto)
 
 Funzionalità:
-- Display LCD personalizzato a 7 segmenti con indicatori di stato autentici (RPN, ALG, f, g, BEGIN, G/RAD, D.MY, C, PRGM)
+- Display LCD personalizzato a 7 segmenti con indicatori di stato autentici (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Layout completi a 39 tasti in verticale e orizzontale per ogni calcolatrice
+- Editor programmi integrato per visualizzare, modificare, caricare e salvare programmi .txt con numerazione automatica delle righe, commenti mnemonici e guida
 - Guida rapida integrata con la scheda di riferimento posteriore di ciascun modello
 - Icona del launcher dinamica in base alla modalità attiva e salvataggio automatico dello stato
-- Suono dei tasti configurabile, intensità della vibrazione, orientamento (Auto, Blocca orizzontale, Sistema), interruttore Sempre attivo, scambio del separatore decimale e supporto per tema chiaro e scuro
+- Suono dei tasti configurabile, intensità della vibrazione, attivazione tasti (Al rilascio o Alla pressione), orientamento (Auto, Blocca orizzontale, Sistema), interruttore Sempre attivo, selettore del separatore decimale (Punto o Virgola) e supporto per tema chiaro e scuro

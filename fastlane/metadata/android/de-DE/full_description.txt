@@ -1,4 +1,4 @@
-Classic Calc bringt drei legendäre Finanz- und Wissenschaftsrechner der Voyager-Serie in einer einzigen reinen Java-Android-App zusammen: CC 12C Finanzrechner, CC 12C Platinum und CC 15C Wissenschaftsrechner.
+Classic Calc ist eine vollständig kostenlose, werbefreie und quelloffene Nachbildung der Finanz- und Wissenschaftsrechner der Voyager-Serie für Android in einer einzigen App: 12C Finanzrechner, 12C Platinum und 15C Wissenschaftsrechner.
 
 Rechnermodi:
 - CC 12C Finanz: Authentische umgekehrte polnische Notation (RPN/UPN) mit 4-Ebenen-Stack, Finanzmathematik (TVM), Cashflow-Analyse (NPV & IRR), Tilgung, Anleihekurs & -rendite (YTM), Abschreibung (SL, SOYD, DB), Datumsberechnung, Zweivariablen-Statistik / lineare Regression und Tastenprogrammierung
@@ -6,8 +6,9 @@ Rechnermodi:
 - CC 15C Wissenschaft: Vollwertiger programmierbarer RPN-Wissenschaftsrechner mit trigonometrischen und hyperbolischen Funktionen (DEG/RAD/GRD), komplexen Zahlen, Matrixoperationen, numerischem Gleichungslöser (SOLVE) und Integration, Fakultät, Permutationen, Kombinationen, Zufallszahlen und vollständiger Tastenprogrammierung (LBL, GSB, RTN, Flags, ISG/DSE, indirekte Adressierung)
 
 Funktionen:
-- Individuelles 7-Segment-LCD-Display mit originalgetreuen Statusanzeigen (RPN, ALG, f, g, BEGIN, G/RAD, D.MY, C, PRGM)
+- Individuelles 7-Segment-LCD-Display mit originalgetreuen Statusanzeigen (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Vollwertige 39-Tasten-Layouts im Hoch- und Querformat für jeden Rechnermodus
+- Integrierter Programmeditor zum Anzeigen, Bearbeiten, Laden und Speichern von .txt-Programmen mit automatischer Zeilennummerierung, Mnemonic-Kommentaren und Hilfe
 - Integrierte Kurzanleitung (Rückseiten-Referenz) für jeden Rechner
 - Dynamisches App-Symbol passend zum aktiven Modus und automatische Zustandsspeicherung
-- Konfigurierbarer Tastenklickton, Vibrationsstärke, Ausrichtungsmodus (Auto, Querformat sperren, System), „Immer eingeschaltet“-Schalter, Wechsel des Dezimaltrennzeichens (US/Europäisch) sowie Unterstützung für helles und dunkles Design
+- Konfigurierbarer Tastenklickton, Vibrationsstärke, Tastenauslösung (Beim Loslassen oder Beim Drücken), Ausrichtungsmodus (Auto, Querformat sperren, System), „Immer eingeschaltet“-Schalter, Auswahl des Dezimaltrennzeichens (Punkt oder Komma) sowie Unterstützung für helles und dunkles Design

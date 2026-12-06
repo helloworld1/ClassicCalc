@@ -1,4 +1,4 @@
-Classic Calc brings three iconic Voyager-series financial and scientific calculators to Android in a single pure-Java app: CC 12C Financial, CC 12C Platinum, and CC 15C Scientific.
+Classic Calc is a completely free, ads-free and open-sourced recreation of Voyager-series financial and scientific calculators to Android in a single app: 12C Financial, 12C Platinum, and 15C Scientific.
 
 Calculator Modes:
 - CC 12C Financial: Authentic Reverse Polish Notation (RPN) 4-level stack, Time Value of Money (TVM), Cash Flow analysis (NPV & IRR), Amortization, Bond Price & YTM, Depreciation (SL, SOYD, DB), Date arithmetic, two-variable statistics / linear regression, and keystroke programming
@@ -8,6 +8,7 @@ Calculator Modes:
 Features:
 - Custom 7-segment LCD display with authentic status annunciators (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
 - Full-function 39-key portrait and landscape layouts for every calculator mode
+- Built-in Program Editor to view, edit, load, and save .txt keystroke programs with automatic line numbers, mnemonic comments, and Help
 - Built-in Quick Guide reference plate for each calculator
 - Dynamic launcher icon and state persistence across calculator modes
-- Configurable key click sound, vibration strength, orientation mode (Auto, Lock Landscape, System), Always on screen toggle, US/European decimal separator swap, and automatic Light & Dark theme support
+- Configurable key click sound, vibration strength, key trigger timing (On release or On press), orientation mode (Auto, Lock Landscape, System), Always on screen toggle, decimal separator format (Dot or Comma), and automatic Light & Dark theme support
