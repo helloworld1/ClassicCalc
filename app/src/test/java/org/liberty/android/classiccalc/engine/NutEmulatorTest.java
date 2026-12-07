@@ -457,4 +457,64 @@ public class NutEmulatorTest {
         emu16.restoreCalcData();
         assertEquals("99.0000", getDisplayDigits(emu16));
     }
+
+    @Test
+    public void test16cTemporaryDisplaysStatusMemAndShow() {
+        final java.util.List<String> frames = new java.util.ArrayList<>();
+        NutEmulator emu16 =
+                new NutEmulator(
+                        NutEmulator.NutModel.CC_16C,
+                        stateFile16c.getAbsolutePath(),
+                        new NutEmulator.Callback() {
+                            @Override
+                            public int handleKeybuffer(int command) {
+                                return 0;
+                            }
+
+                            @Override
+                            public void updateLcd(String lcdText) {
+                                frames.add(lcdText.substring(0, lcdText.length() - 11).trim());
+                            }
+                        });
+        emu16.setTemporaryDisplayDelayMs(0L);
+        emu16.resetCalc();
+        emu16.executeCalc();
+
+        // 1. Default f STATUS (key 31, key 37 = '.'): 2's complement, 16-bit WSIZE, flags 0000 -> "2-16-0000"
+        frames.clear();
+        pressKeys(emu16, KEY_F, KEY_DOT);
+        assertTrue("Expected 2-16-0000 in frames: " + frames, frames.contains("2-16-0000"));
+        assertEquals("0 h", getDisplayDigits(emu16));
+
+        // 2. Switch to Unsigned (f UNSGN = 31, 28), 8-bit WSIZE, Flag 3 set (g SF 3 = 32, 16, 28),
+        //    then check f STATUS -> "0-08-1000" (c=0 Unsigned, ww=08 bits, flags 3..0 = 1000)
+        pressKeys(emu16, KEY_F, KEY_3);
+        pressKeys(emu16, KEY_8, KEY_F, KEY_STO);
+        pressKeys(emu16, KEY_G, KEY_4, KEY_3);
+        frames.clear();
+        pressKeys(emu16, KEY_F, KEY_DOT);
+        assertTrue("Expected 0-08-1000 status in frames: " + frames, frames.contains("0-08-1000"));
+        assertEquals("00 h", getDisplayDigits(emu16));
+
+        // 3. f MEM (key 31, key 36 = '0') displays available program/register memory before restoring X
+        frames.clear();
+        pressKeys(emu16, KEY_F, KEY_0);
+        boolean hasMemFrame = false;
+        for (String f : frames) {
+            if (f.startsWith("P-")) {
+                hasMemFrame = true;
+                break;
+            }
+        }
+        assertTrue("Expected P-... memory status in frames: " + frames, hasMemFrame);
+        assertEquals("00 h", getDisplayDigits(emu16));
+
+        // 4. Enter 0xA5 in HEX, then f SHOW BIN (key 31, key 15) temporarily shows "10100101 b" then restores "A5 h"
+        pressKeys(emu16, 0, KEY_5);
+        assertEquals("A5 h", getDisplayDigits(emu16));
+        frames.clear();
+        pressKeys(emu16, KEY_F, 15);
+        assertTrue("Expected 10100101 b in SHOW BIN frames: " + frames, frames.contains("10100101 b"));
+        assertEquals("A5 h", getDisplayDigits(emu16));
+    }
 }
