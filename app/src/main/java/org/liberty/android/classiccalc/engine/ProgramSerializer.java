@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
- * format across CC 12C, CC 12C Platinum, and CC 15C engines.
+ * format across CC 12C, CC 12C Platinum, CC 15C, and CC 16C engines.
  *
  * <p>Example listing:
  * <pre>
@@ -27,7 +27,8 @@ public final class ProgramSerializer {
     public enum Mode {
         CC_12C("12C", 99, "%02d- ", "43,33,00"),
         CC_12CP("12CP", 399, "%03d- ", "43,33,000"),
-        CC_15C("15C", 448, "%03d- ", null);
+        CC_15C("15C", 448, "%03d- ", null),
+        CC_16C("16C", 203, "%03d- ", null);
 
         public final String headerLabel;
         public final int maxSteps;
@@ -75,7 +76,7 @@ public final class ProgramSerializer {
     private static final Pattern LCD_STEP_PATTERN =
             Pattern.compile("^\\s*(\\d{2,3})[-,](.*)$");
     private static final Pattern DOT_AFTER_CODE_PATTERN =
-            Pattern.compile("(\\d)\\.\\s*(\\d)");
+            Pattern.compile("([0-9A-Fa-f])\\.\\s*([0-9A-Fa-f])");
 
     private static final int MAX_STEP_SCAN = 500;
     private static final int STATUS_LEN = 11;
@@ -88,10 +89,10 @@ public final class ProgramSerializer {
     private static final int VOYAGER_RDN_GTO = 33;
     private static final int VOYAGER_DOT = 48;
 
-    // NutEmulator internal key indices (CC 12C & CC 15C)
-    private static final int NUT_KEY_15C_SST = 10;
+    // NutEmulator internal key indices (CC 12C, CC 15C, CC 16C)
+    private static final int NUT_KEY_R2C1_15C_SST_16C_GSB = 10;
     private static final int NUT_KEY_RS = 20;
-    private static final int NUT_KEY_12C_SST_15C_GSB = 21;
+    private static final int NUT_KEY_R3C2_12C_16C_SST_15C_GSB = 21;
     private static final int NUT_KEY_RDN = 22;
     private static final int NUT_KEY_CLX = 24;
     private static final int NUT_KEY_F = 31;
@@ -180,8 +181,7 @@ public final class ProgramSerializer {
             engine.restoreCalcData();
             return saveFrom12CP(engine);
         }
-        boolean is15c = mode == Mode.CC_15C;
-        NutEmulator emulator = new NutEmulator(is15c, stateFilePath, null);
+        NutEmulator emulator = new NutEmulator(modeToNutModel(mode), stateFilePath, null);
         emulator.restoreCalcData();
         return saveFromNut(emulator);
     }
@@ -201,8 +201,7 @@ public final class ProgramSerializer {
             engine.saveCalcData();
             return saveFrom12CP(engine);
         }
-        boolean is15c = mode == Mode.CC_15C;
-        NutEmulator emulator = new NutEmulator(is15c, stateFilePath, null);
+        NutEmulator emulator = new NutEmulator(modeToNutModel(mode), stateFilePath, null);
         emulator.restoreCalcData();
         loadIntoNut(emulator, programText, allowEmpty);
         emulator.saveCalcData();
@@ -280,6 +279,11 @@ public final class ProgramSerializer {
                         || normalized.equals("HP 15C")) {
                     return Mode.CC_15C;
                 }
+                if (normalized.equals("16C")
+                        || normalized.equals("CC 16C")
+                        || normalized.equals("HP 16C")) {
+                    return Mode.CC_16C;
+                }
             }
         }
         return null;
@@ -290,34 +294,36 @@ public final class ProgramSerializer {
     // -------------------------------------------------------------------------
 
     /**
-     * Exports the current program from a {@link NutEmulator} (CC 12C or CC 15C) without
+     * Exports the current program from a {@link NutEmulator} (CC 12C, CC 15C, or CC 16C) without
      * mutating the live emulator's state.
      */
     public static SaveResult saveFromNut(NutEmulator emulator) {
-        boolean is15c = emulator.is15cMode();
-        Mode mode = is15c ? Mode.CC_15C : Mode.CC_12C;
+        NutEmulator.NutModel nutModel = emulator.getModel();
+        Mode mode = nutModelToMode(nutModel);
         byte[] snapshot = emulator.exportStateBytes();
 
-        NutEmulator temp = new NutEmulator(is15c, null, null);
+        NutEmulator temp = new NutEmulator(nutModel, null, null);
         String raw = temp.importStateBytes(snapshot);
 
         // Exit PRGM mode if active so we can normalize RUN-mode state cleanly.
         if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = togglePrgmNut(temp, is15c);
+            raw = togglePrgmNut(temp, nutModel);
         }
         if (isErrorDisplay(getDigits(raw))) {
             raw = pressNutKey(temp, NUT_KEY_CLX);
         }
         if (isRunDisplayCommaRadix(getDigits(raw))) {
-            swapNutDecimalSep(temp, is15c);
+            temp.swapDecimalSep();
         }
 
         // Move PC to step 000 / 00 in RUN mode, then enter PRGM mode to scan all steps via SST.
-        moveNutPcToZeroInRun(temp, is15c);
-        togglePrgmNut(temp, is15c);
+        moveNutPcToZeroInRun(temp, nutModel);
+        togglePrgmNut(temp, nutModel);
 
         List<String> rawKeycodeLines = new ArrayList<>();
-        int sstKey = is15c ? NUT_KEY_15C_SST : NUT_KEY_12C_SST_15C_GSB;
+        int sstKey = (nutModel == NutEmulator.NutModel.CC_15C)
+                ? NUT_KEY_R2C1_15C_SST_16C_GSB
+                : NUT_KEY_R3C2_12C_16C_SST_15C_GSB;
         for (int i = 0; i < MAX_STEP_SCAN; i++) {
             raw = pressNutKey(temp, sstKey);
             if (!appendStepFromLcd(getDigits(raw), mode, rawKeycodeLines)) {
@@ -368,7 +374,7 @@ public final class ProgramSerializer {
 
     /**
      * Atomically parses, validates, and loads a non-empty {@code .txt} program into a
-     * {@link NutEmulator} (CC 12C or CC 15C).
+     * {@link NutEmulator} (CC 12C, CC 15C, or CC 16C).
      */
     public static int loadIntoNut(NutEmulator emulator, String text) throws ProgramLoadException {
         return loadIntoNut(emulator, text, false);
@@ -376,21 +382,21 @@ public final class ProgramSerializer {
 
     /**
      * Atomically parses, validates, and loads a {@code .txt} program into a {@link NutEmulator}
-     * (CC 12C or CC 15C), replacing the current program while preserving stack, storage, and
-     * financial registers. On any error, the emulator state is left completely unchanged.
+     * (CC 12C, CC 15C, or CC 16C), replacing the current program while preserving stack, storage,
+     * and financial registers. On any error, the emulator state is left completely unchanged.
      */
     public static int loadIntoNut(NutEmulator emulator, String text, boolean allowEmpty)
             throws ProgramLoadException {
-        boolean is15c = emulator.is15cMode();
-        Mode mode = is15c ? Mode.CC_15C : Mode.CC_12C;
+        NutEmulator.NutModel nutModel = emulator.getModel();
+        Mode mode = nutModelToMode(nutModel);
         List<ParsedLine> parsedLines = validateLineCount(parseProgramText(text, mode), mode, allowEmpty);
 
         byte[] snapshot = emulator.exportStateBytes();
-        NutEmulator temp = new NutEmulator(is15c, null, null);
+        NutEmulator temp = new NutEmulator(nutModel, null, null);
         String raw = temp.importStateBytes(snapshot);
 
         if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = togglePrgmNut(temp, is15c);
+            raw = togglePrgmNut(temp, nutModel);
         }
         if (isErrorDisplay(getDigits(raw))) {
             raw = pressNutKey(temp, NUT_KEY_CLX);
@@ -398,17 +404,18 @@ public final class ProgramSerializer {
 
         boolean wasComma = isRunDisplayCommaRadix(getDigits(raw));
         if (wasComma) {
-            raw = swapNutDecimalSep(temp, is15c);
+            raw = temp.swapDecimalSep();
         }
 
         // On 15C, temporarily disable USER mode while entering raw keycodes so A-E aren't shifted.
-        boolean wasUserMode = is15c && isIndicatorSet(raw, INDICATOR_USER);
+        boolean wasUserMode =
+                nutModel == NutEmulator.NutModel.CC_15C && isIndicatorSet(raw, INDICATOR_USER);
         if (wasUserMode) {
             pressNutKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
         }
 
         // Enter PRGM mode and clear existing program (f CLEAR PRGM)
-        togglePrgmNut(temp, is15c);
+        togglePrgmNut(temp, nutModel);
         pressNutKeys(temp, NUT_KEY_F, NUT_KEY_RDN);
 
         for (int idx = 0; idx < parsedLines.size(); idx++) {
@@ -421,14 +428,14 @@ public final class ProgramSerializer {
         }
 
         // Exit back to RUN mode, then reset PC to 000 / 00 without modifying stack or program.
-        raw = togglePrgmNut(temp, is15c);
-        raw = moveNutPcToZeroInRun(temp, is15c);
+        raw = togglePrgmNut(temp, nutModel);
+        raw = moveNutPcToZeroInRun(temp, nutModel);
 
         if (wasUserMode && !isIndicatorSet(raw, INDICATOR_USER)) {
             pressNutKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
         }
         if (wasComma) {
-            swapNutDecimalSep(temp, is15c);
+            temp.swapDecimalSep();
         }
 
         emulator.importStateBytes(temp.exportStateBytes());
@@ -580,6 +587,7 @@ public final class ProgramSerializer {
 
             // Convert Nut LCD "42,21. 0" / "42,21.0" dot-after-code notation to "42,21,.0"
             line = DOT_AFTER_CODE_PATTERN.matcher(line).replaceAll("$1,.$2");
+            line = line.replaceAll("(\\d)\\.$", "$1,48");
 
             String[] rawTokens = line.split("[,\\s]+");
             List<String> tokens = new ArrayList<>(rawTokens.length);
@@ -631,10 +639,25 @@ public final class ProgramSerializer {
         }
 
         for (String token : tokens) {
+            if (token.equals(".")) {
+                codes.add(VOYAGER_DOT);
+                continue;
+            }
             if (token.matches("^\\.(\\d)$")) {
                 codes.add(VOYAGER_DOT);
                 codes.add(token.charAt(1) - '0');
                 continue;
+            }
+            if (mode == Mode.CC_16C) {
+                if (token.matches("^\\.([A-Fa-f])$")) {
+                    codes.add(VOYAGER_DOT);
+                    codes.add(hexLetterToVoyagerCode(token.charAt(1)));
+                    continue;
+                }
+                if (token.matches("^[A-Fa-f]$")) {
+                    codes.add(hexLetterToVoyagerCode(token.charAt(0)));
+                    continue;
+                }
             }
             if (!token.matches("^\\d{1,2}$")) {
                 throw new ProgramLoadException(lineNum, "Invalid keycode '" + token + "'.");
@@ -650,6 +673,11 @@ public final class ProgramSerializer {
             codes.add(code);
         }
         return codes;
+    }
+
+    private static int hexLetterToVoyagerCode(char ch) {
+        char upper = Character.toUpperCase(ch);
+        return 11 + (upper - 'A');
     }
 
     private static boolean isTokenCode(String token, int expected) {
@@ -684,8 +712,9 @@ public final class ProgramSerializer {
 
     private static String normalizeLcdKeycodes(String rawCodes, Mode mode) {
         String s = rawCodes.trim();
-        // Convert Nut LCD "42,21. 0" -> "42,21,.0"
+        // Convert Nut LCD "42,21. 0" -> "42,21,.0" and trailing "42,45." -> "42,45,48"
         s = DOT_AFTER_CODE_PATTERN.matcher(s).replaceAll("$1,.$2");
+        s = s.replaceAll("(\\d)\\.$", "$1,48");
         if (s.contains(",")) {
             String[] parts = s.split(",");
             StringBuilder sb = new StringBuilder();
@@ -699,6 +728,10 @@ public final class ProgramSerializer {
         } else {
             s = s.replaceAll("\\s+", " ");
         }
+        // On 16C, 7-segment hex digits 'b' and 'd' decode lowercase; normalize hex tokens to A-F
+        if (mode == Mode.CC_16C) {
+            s = uppercase16CHexTokens(s);
+        }
         // On 12C, GTO displays as "43,33 nn" (space before target); normalize to "43,33,nn"
         if (mode == Mode.CC_12C && s.matches("^43,33 (\\d{2})$")) {
             s = "43,33," + s.substring(6);
@@ -708,6 +741,28 @@ public final class ProgramSerializer {
             s = s.substring(0, 2) + " ." + s.charAt(s.length() - 1);
         }
         return s;
+    }
+
+    private static String uppercase16CHexTokens(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        int n = s.length();
+        for (int i = 0; i < n; i++) {
+            char c = s.charAt(i);
+            if (c >= 'a' && c <= 'f') {
+                boolean leftBoundary =
+                        (i == 0)
+                                || s.charAt(i - 1) == ' '
+                                || s.charAt(i - 1) == ','
+                                || s.charAt(i - 1) == '.';
+                boolean rightBoundary =
+                        (i + 1 == n) || s.charAt(i + 1) == ' ' || s.charAt(i + 1) == ',';
+                if (leftBoundary && rightBoundary) {
+                    c = Character.toUpperCase(c);
+                }
+            }
+            sb.append(c);
+        }
+        return sb.toString();
     }
 
     private static void trimTrailingFiller(List<String> lines, String fillerCode) {
@@ -754,6 +809,9 @@ public final class ProgramSerializer {
         }
         if (mode == Mode.CC_15C) {
             return describe15CMnemonic(tokens);
+        }
+        if (mode == Mode.CC_16C) {
+            return describe16CMnemonic(tokens);
         }
         return describe12CMnemonic(tokens, mode == Mode.CC_12CP);
     }
@@ -1089,6 +1147,232 @@ public final class ProgramSerializer {
         }
     }
 
+    private static String describe16CMnemonic(String[] tokens) {
+        if (tokens.length == 1) {
+            return base16CKeyName(tokens[0]);
+        }
+        if (tokens.length == 2 && (tokens[0].equals("21") || tokens[0].equals("22"))) {
+            String op = tokens[0].equals("22") ? "GTO" : "GSB";
+            return op + " " + format16CLabelOrReg(tokens[1]);
+        }
+        if (tokens[0].equals("44") || tokens[0].equals("45")) {
+            String op = tokens[0].equals("44") ? "STO" : "RCL";
+            if (tokens.length == 2) {
+                return op + " " + format16CLabelOrReg(tokens[1]);
+            }
+            if (tokens.length == 3 && tokens[1].equals("42")) {
+                return op + " " + format16CLabelOrReg(tokens[2]);
+            }
+        }
+        if (tokens[0].equals("42")) {
+            if (tokens.length == 3) {
+                if (tokens[1].equals("45")) {
+                    String arg = tokens[2].equals("48") ? "." : tokens[2];
+                    return "f FLOAT " + arg;
+                }
+                if (tokens[1].equals("36")) {
+                    return "f WINDOW " + tokens[2];
+                }
+            }
+            if (tokens.length == 2) {
+                return describe16CFShift(tokens[1]);
+            }
+        }
+        if (tokens[0].equals("43")) {
+            if (tokens.length == 3) {
+                switch (tokens[1]) {
+                    case "22": return "g LBL " + format16CLabelOrReg(tokens[2]);
+                    case "4": return "g SF " + format16CLabelOrReg(tokens[2]);
+                    case "5": return "g CF " + format16CLabelOrReg(tokens[2]);
+                    case "6": return "g F? " + format16CLabelOrReg(tokens[2]);
+                }
+            }
+            if (tokens.length == 2) {
+                return describe16CGShift(tokens[1]);
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < tokens.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(base16CKeyName(tokens[i]));
+        }
+        return sb.toString();
+    }
+
+    private static String format16CLabelOrReg(String tok) {
+        String upper = tok.toUpperCase(Locale.US);
+        switch (upper) {
+            case "11":
+            case "A": return "A";
+            case "12":
+            case "B": return "B";
+            case "13":
+            case "C": return "C";
+            case "14":
+            case "D": return "D";
+            case "15":
+            case "E": return "E";
+            case "16":
+            case "F": return "F";
+            case "31": return "(i)";
+            case "32": return "I";
+            default: return upper;
+        }
+    }
+
+    private static String describe16CFShift(String tok) {
+        switch (tok.toUpperCase(Locale.US)) {
+            case "11":
+            case "A": return "f SL";
+            case "12":
+            case "B": return "f SR";
+            case "13":
+            case "C": return "f RL";
+            case "14":
+            case "D": return "f RR";
+            case "15":
+            case "E": return "f RLn";
+            case "16":
+            case "F": return "f RRn";
+            case "7":
+            case "17": return "f MASKL";
+            case "8":
+            case "18": return "f MASKR";
+            case "9":
+            case "19": return "f RMD";
+            case "10": return "f XOR";
+            case "21": return "f x<>(i)";
+            case "22": return "f x<>I";
+            case "23": return "f SHOW HEX";
+            case "24": return "f SHOW DEC";
+            case "25": return "f SHOW OCT";
+            case "26": return "f SHOW BIN";
+            case "4":
+            case "27": return "f SB";
+            case "5":
+            case "28": return "f CB";
+            case "6":
+            case "29": return "f B?";
+            case "20": return "f AND";
+            case "31": return "f (i)";
+            case "32": return "f I";
+            case "33": return "f CLEAR PRGM";
+            case "34": return "f CLEAR REG";
+            case "35": return "f CLEAR PREFIX";
+            case "36": return "f WINDOW";
+            case "1":
+            case "37": return "f 1'S";
+            case "2":
+            case "38": return "f 2'S";
+            case "3":
+            case "39": return "f UNSGN";
+            case "30": return "f NOT";
+            case "44": return "f WSIZE";
+            case "45": return "f FLOAT";
+            case "0":
+            case "47": return "f MEM";
+            case "48": return "f STATUS";
+            case "49": return "f EEX";
+            case "40": return "f OR";
+            default: return "f " + base16CKeyName(tok);
+        }
+    }
+
+    private static String describe16CGShift(String tok) {
+        switch (tok.toUpperCase(Locale.US)) {
+            case "11":
+            case "A": return "g LJ";
+            case "12":
+            case "B": return "g ASR";
+            case "13":
+            case "C": return "g RLC";
+            case "14":
+            case "D": return "g RRC";
+            case "15":
+            case "E": return "g RLCn";
+            case "16":
+            case "F": return "g RRCn";
+            case "7":
+            case "17": return "g #B";
+            case "8":
+            case "18": return "g ABS";
+            case "9":
+            case "19": return "g DBLR";
+            case "10": return "g DBL÷";
+            case "21": return "g RTN";
+            case "22": return "g LBL";
+            case "23": return "g DSZ";
+            case "24": return "g ISZ";
+            case "25": return "g SQRT";
+            case "26": return "g 1/x";
+            case "4":
+            case "27": return "g SF";
+            case "5":
+            case "28": return "g CF";
+            case "6":
+            case "29": return "g F?";
+            case "20": return "g DBL×";
+            case "31": return "g P/R";
+            case "32": return "g BST";
+            case "33": return "g R↑";
+            case "34": return "g PSE";
+            case "35": return "g CLx";
+            case "36": return "g LSTx";
+            case "1":
+            case "37": return "g x<=y";
+            case "2":
+            case "38": return "g x<0";
+            case "3":
+            case "39": return "g x>y";
+            case "30": return "g x>0";
+            case "44": return "g <";
+            case "45": return "g >";
+            case "0":
+            case "47": return "g x≠y";
+            case "48": return "g x≠0";
+            case "49": return "g x=y";
+            case "40": return "g x=0";
+            default: return "g " + base16CKeyName(tok);
+        }
+    }
+
+    private static String base16CKeyName(String tok) {
+        if (tok.matches("^\\.?[0-9A-Fa-f]$")) {
+            return tok.toUpperCase(Locale.US);
+        }
+        switch (tok) {
+            case "10": return "÷";
+            case "11": return "A";
+            case "12": return "B";
+            case "13": return "C";
+            case "14": return "D";
+            case "15": return "E";
+            case "16": return "F";
+            case "20": return "×";
+            case "21": return "GSB";
+            case "22": return "GTO";
+            case "23": return "HEX";
+            case "24": return "DEC";
+            case "25": return "OCT";
+            case "26": return "BIN";
+            case "30": return "-";
+            case "31": return "R/S";
+            case "32": return "SST";
+            case "33": return "R↓";
+            case "34": return "x<>y";
+            case "35": return "BSP";
+            case "36": return "ENTER";
+            case "40": return "+";
+            case "42": return "f";
+            case "43": return "g";
+            case "44": return "STO";
+            case "45": return "RCL";
+            case "48": return ".";
+            case "49": return "CHS";
+            default: return tok;
+        }
+    }
+
     private static String arithSymbol(String tok) {
         switch (tok) {
             case "40": return "+";
@@ -1117,18 +1401,39 @@ public final class ProgramSerializer {
         return res;
     }
 
-    private static String togglePrgmNut(NutEmulator emu, boolean is15c) {
-        return pressNutKeys(emu, is15c ? NUT_KEY_G : NUT_KEY_F, NUT_KEY_RS);
+    private static NutEmulator.NutModel modeToNutModel(Mode mode) {
+        if (mode == Mode.CC_15C) {
+            return NutEmulator.NutModel.CC_15C;
+        }
+        if (mode == Mode.CC_16C) {
+            return NutEmulator.NutModel.CC_16C;
+        }
+        return NutEmulator.NutModel.CC_12C;
     }
 
-    private static String swapNutDecimalSep(NutEmulator emu, boolean is15c) {
-        return is15c ? emu.swapDecimalSepCC15c() : emu.swapDecimalSepCC12c();
+    private static Mode nutModelToMode(NutEmulator.NutModel model) {
+        if (model == NutEmulator.NutModel.CC_15C) {
+            return Mode.CC_15C;
+        }
+        if (model == NutEmulator.NutModel.CC_16C) {
+            return Mode.CC_16C;
+        }
+        return Mode.CC_12C;
     }
 
-    private static String moveNutPcToZeroInRun(NutEmulator emu, boolean is15c) {
-        if (is15c) {
-            // In RUN mode on 15C, g RTN sets PC to 000 without altering stack or program
-            return pressNutKeys(emu, NUT_KEY_G, NUT_KEY_12C_SST_15C_GSB);
+    private static String togglePrgmNut(NutEmulator emu, NutEmulator.NutModel nutModel) {
+        int shiftKey = (nutModel == NutEmulator.NutModel.CC_12C) ? NUT_KEY_F : NUT_KEY_G;
+        return pressNutKeys(emu, shiftKey, NUT_KEY_RS);
+    }
+
+    private static String moveNutPcToZeroInRun(NutEmulator emu, NutEmulator.NutModel nutModel) {
+        if (nutModel == NutEmulator.NutModel.CC_15C) {
+            // In RUN mode on 15C, g RTN (43, 32) sets PC to 000 without altering stack or program
+            return pressNutKeys(emu, NUT_KEY_G, NUT_KEY_R3C2_12C_16C_SST_15C_GSB);
+        }
+        if (nutModel == NutEmulator.NutModel.CC_16C) {
+            // In RUN mode on 16C, g RTN (43, 21) sets PC to 000 without altering stack or program
+            return pressNutKeys(emu, NUT_KEY_G, NUT_KEY_R2C1_15C_SST_16C_GSB);
         }
         // In RUN mode on 12C, f PRGM sets PC to 00 without clearing program memory
         return pressNutKeys(emu, NUT_KEY_F, NUT_KEY_RDN);

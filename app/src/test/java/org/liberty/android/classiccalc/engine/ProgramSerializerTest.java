@@ -30,15 +30,18 @@ public class ProgramSerializerTest {
 
     private File state12c;
     private File state15c;
+    private File state16c;
     private File state12cp;
 
     @Before
     public void setUp() throws Exception {
         state12c = tempFolder.newFile("calc12c");
         state15c = tempFolder.newFile("calc15c");
+        state16c = tempFolder.newFile("calc16c");
         state12cp = tempFolder.newFile("calc12cp");
         state12c.delete();
         state15c.delete();
+        state16c.delete();
         state12cp.delete();
     }
 
@@ -82,7 +85,88 @@ public class ProgramSerializerTest {
                 Mode.CC_12CP,
                 ProgramSerializer.parseHeaderMode("; Mode: 12C Platinum\n001- 1\n"));
         assertEquals(Mode.CC_12CP, ProgramSerializer.parseHeaderMode("; Mode: 12CP\n001- 1\n"));
+        assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: 16C\n001- A\n"));
+        assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: CC 16C\n001- 11\n"));
+        assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: HP-16C\n001- 11\n"));
         assertNull(ProgramSerializer.parseHeaderMode("; Custom program without mode header\n001- 1\n"));
+    }
+
+    @Test
+    public void test16cLoadExecuteSaveHexKeysAndMnemonics() throws Exception {
+        NutEmulator emu16 =
+                new NutEmulator(NutEmulator.NutModel.CC_16C, state16c.getAbsolutePath(), null);
+        emu16.resetCalc();
+        emu16.executeCalc();
+
+        // Store 0xAB in R1 before loading to verify registers survive program load
+        pressNutKeys(emu16, 0, 1, 33, 26); // A B STO 1
+        assertEquals(0, ProgramSerializer.saveFromNut(emu16).stepCount);
+
+        // Program accepting both hex letters (B, F) and row-col code (11 = A):
+        // LBL B: STO 0,SL (<< 1), XOR with 0xAF, RTN
+        String prog16c =
+                "; Mode: 16C\n"
+                + "001- 43,22,B  ; g LBL B\n"
+                + "002- 44 0     ; STO 0\n"
+                + "003- 42 11    ; f SL\n"
+                + "004- 11       ; A\n"
+                + "005- f        ; F (lowercase accepted)\n"
+                + "006- 42 10    ; f XOR\n"
+                + "007- 43 21    ; g RTN\n";
+
+        int loaded = ProgramSerializer.loadIntoNut(emu16, prog16c);
+        assertEquals(7, loaded);
+
+        // Verify R1 == 0xAB preserved
+        String raw = pressNutKeys(emu16, 34, 26); // RCL 1
+        assertTrue("Expected Ab h, got: " + raw, raw.contains("Ab h"));
+
+        // Execute GSB B on X = 0x12 -> (0x12 << 1) ^ 0xAF = 0x24 ^ 0xAF = 0x8B, R0 == 0x12
+        raw = pressNutKeys(emu16, 26, 27, 10, 1); // 1 2 GSB B
+        assertTrue("Expected 8b h, got: " + raw, raw.contains("8b h"));
+        raw = pressNutKeys(emu16, 34, 36); // RCL 0
+        assertTrue("Expected 12 h, got: " + raw, raw.contains("12 h"));
+
+        // Export and verify normalized formatting & 16C mnemonics
+        SaveResult saved = ProgramSerializer.saveFromNut(emu16);
+        assertEquals(7, saved.stepCount);
+        assertTrue(saved.content.startsWith("; Mode: 16C\n"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; g LBL B"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; STO 0"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; f SL"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; A"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; F"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; f XOR"));
+        assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; g RTN"));
+
+        // Round-trip reload of saved output while calculator is switched to BIN mode
+        pressNutKey(emu16, 15); // BIN (Row 2 Col 6 = Nut key 15)
+        assertEquals(7, ProgramSerializer.loadIntoNut(emu16, saved.content));
+        // Confirm BIN mode is still active after loadIntoNut (RCL 0 = 0x12 = 10010 b)
+        raw = pressNutKeys(emu16, 34, 36); // RCL 0
+        assertTrue("Expected 10010 b in BIN mode, got: " + raw, raw.contains("10010 b"));
+
+        // Verify FLOAT mode + comma radix + dot register (.5) + SF + FLOAT . round-trip
+        pressNutKeys(emu16, 31, 34, 27); // f FLOAT 2
+        String swapped = emu16.swapDecimalSep();
+        assertTrue("Expected comma float display, got: " + swapped, swapped.contains(","));
+        String floatProg =
+                "; Mode: 16C\n"
+                + "43,22,D\n"
+                + "44 .5\n"
+                + "43,4,3\n"
+                + "42,45,4\n"
+                + "42,45,48\n"
+                + "43,21\n";
+        assertEquals(6, ProgramSerializer.loadIntoNut(emu16, floatProg));
+        SaveResult floatSaved = ProgramSerializer.saveFromNut(emu16);
+        assertEquals(6, floatSaved.stepCount);
+        assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; g LBL D"));
+        assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; STO .5"));
+        assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; g SF 3"));
+        assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; f FLOAT 4"));
+        assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; f FLOAT ."));
+        assertEquals(6, ProgramSerializer.loadIntoNut(emu16, floatSaved.content));
     }
 
     @Test
@@ -366,13 +450,25 @@ public class ProgramSerializerTest {
         pressNutKeys(emu15, 16, 27, 33, 26); // 42 STO 1
         emu15.saveCalcData();
 
+        NutEmulator emu16 =
+                new NutEmulator(NutEmulator.NutModel.CC_16C, state16c.getAbsolutePath(), null);
+        emu16.resetCalc();
+        emu16.executeCalc();
+        pressNutKeys(emu16, 16, 27, 33, 26); // 0x42 STO 1
+        emu16.saveCalcData();
+
         String doubleProg = "36 ; ENTER\n40 ; +\n";
         for (Mode mode : Mode.values()) {
-            String path = mode == Mode.CC_12C
-                    ? state12c.getAbsolutePath()
-                    : (mode == Mode.CC_12CP
-                            ? state12cp.getAbsolutePath()
-                            : state15c.getAbsolutePath());
+            String path;
+            if (mode == Mode.CC_12C) {
+                path = state12c.getAbsolutePath();
+            } else if (mode == Mode.CC_12CP) {
+                path = state12cp.getAbsolutePath();
+            } else if (mode == Mode.CC_16C) {
+                path = state16c.getAbsolutePath();
+            } else {
+                path = state15c.getAbsolutePath();
+            }
             assertEquals(0, ProgramSerializer.exportFromStateFile(mode, path).stepCount);
 
             SaveResult saved = ProgramSerializer.saveToStateFile(mode, path, doubleProg, false);
@@ -401,6 +497,9 @@ public class ProgramSerializerTest {
 
         emu15.restoreCalcData();
         assertEquals(42.0, parseDisplayDouble(pressNutKeys(emu15, 34, 26)), 1e-6);
+
+        emu16.restoreCalcData();
+        assertTrue(pressNutKeys(emu16, 34, 26).contains("42 h"));
     }
 
     @Test

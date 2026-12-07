@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">Programme minimal saisi à la main (élever X au carré et arrêter) :</string>
     <string name="Help_Example_12C_Caption">Après appui sur Appliquer en CC 12C (numéros de ligne et commentaires ajoutés automatiquement) :</string>
     <string name="Help_Example_15C_Caption">CC 15C (étiquette A : stocker R0, ajouter 1, retour) :</string>
-    <string name="Help_Step_Limits">&lt;b&gt;Limites de pas&lt;/b&gt; : CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Limites de pas&lt;/b&gt; : CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Paramètres</string>
     <string name="Show">Afficher</string>
     <string name="Always_On">Toujours allumé</string>

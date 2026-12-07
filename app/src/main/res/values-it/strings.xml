@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">Programma minimo digitato a mano (eleva X al quadrato e ferma):</string>
     <string name="Help_Example_12C_Caption">Dopo aver toccato Applica su CC 12C (numeri di riga e commenti aggiunti automaticamente):</string>
     <string name="Help_Example_15C_Caption">CC 15C (etichetta A: salva R0, somma 1, ritorna):</string>
-    <string name="Help_Step_Limits">&lt;b&gt;Limiti di passi&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Limiti di passi&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Impostazioni</string>
     <string name="Show">Mostra</string>
     <string name="Always_On">Sempre attivo</string>

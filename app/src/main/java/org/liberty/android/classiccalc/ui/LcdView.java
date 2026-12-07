@@ -321,7 +321,7 @@ public class LcdView extends View {
             digitsText = (!formattedDigits.contains("r") || this.calculatorActivity.isRunningProgram())
                     ? digitsText.replace('R', 'r').replace('G', '9').replace('g', '9')
                     : digitsText.replace('r', 'R');
-            digitsText = digitsText.replace('U', 'u').replace('I', 'i').replace('N', 'n');
+            digitsText = digitsText.replace('U', 'u').replace('I', 'i').replace('N', 'n').replace('C', '[');
             Log.d("ClassicCalc.LcdView", "Display on LCD: " + digitsText);
             boolean isRunning = this.calculatorActivity.isRunningProgram();
             drawDigits(canvas);

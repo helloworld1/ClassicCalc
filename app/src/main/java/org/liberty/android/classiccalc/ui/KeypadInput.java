@@ -311,16 +311,119 @@ public class KeypadInput {
             return mappedKeyIndex;
         }
 
+        private int mapHardwareKey16C(int keyCode) {
+            switch (keyCode) {
+                // Hex digits A..F -> Row 1 Cols 1..6 (indices 0..5)
+                case KeyEvent.KEYCODE_A:
+                    return 0;
+                case KeyEvent.KEYCODE_B:
+                    return 1;
+                case KeyEvent.KEYCODE_C:
+                    return 2;
+                case KeyEvent.KEYCODE_D:
+                    return 3;
+                case KeyEvent.KEYCODE_E:
+                    return 4;
+                case KeyEvent.KEYCODE_F:
+                    return 5;
+                // Decimal digits 0..9 (top row & numpad)
+                case KeyEvent.KEYCODE_0:
+                case KeyEvent.KEYCODE_NUMPAD_0:
+                    return 36;
+                case KeyEvent.KEYCODE_1:
+                case KeyEvent.KEYCODE_NUMPAD_1:
+                    return 26;
+                case KeyEvent.KEYCODE_2:
+                case KeyEvent.KEYCODE_NUMPAD_2:
+                    return 27;
+                case KeyEvent.KEYCODE_3:
+                case KeyEvent.KEYCODE_NUMPAD_3:
+                    return 28;
+                case KeyEvent.KEYCODE_4:
+                case KeyEvent.KEYCODE_NUMPAD_4:
+                    return 16;
+                case KeyEvent.KEYCODE_5:
+                case KeyEvent.KEYCODE_NUMPAD_5:
+                    return 17;
+                case KeyEvent.KEYCODE_6:
+                case KeyEvent.KEYCODE_NUMPAD_6:
+                    return 18;
+                case KeyEvent.KEYCODE_7:
+                case KeyEvent.KEYCODE_NUMPAD_7:
+                    return 6;
+                case KeyEvent.KEYCODE_8:
+                case KeyEvent.KEYCODE_NUMPAD_8:
+                    return 7;
+                case KeyEvent.KEYCODE_9:
+                case KeyEvent.KEYCODE_NUMPAD_9:
+                    return 8;
+                // Arithmetic, stack, base & control keys
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                    return 25;
+                case KeyEvent.KEYCODE_DEL:
+                    return 24; // BSP
+                case KeyEvent.KEYCODE_PERIOD:
+                case KeyEvent.KEYCODE_NUMPAD_DOT:
+                    return 37;
+                case KeyEvent.KEYCODE_COMMA:
+                    return 23; // x<>y
+                case KeyEvent.KEYCODE_PLUS:
+                case KeyEvent.KEYCODE_EQUALS:
+                case KeyEvent.KEYCODE_NUMPAD_ADD:
+                    return 39;
+                case KeyEvent.KEYCODE_MINUS:
+                case KeyEvent.KEYCODE_NUMPAD_SUBTRACT:
+                    return 29;
+                case KeyEvent.KEYCODE_STAR:
+                case KeyEvent.KEYCODE_X:
+                case KeyEvent.KEYCODE_NUMPAD_MULTIPLY:
+                    return 19;
+                case KeyEvent.KEYCODE_SLASH:
+                case KeyEvent.KEYCODE_Y:
+                case KeyEvent.KEYCODE_NUMPAD_DIVIDE:
+                    return 9;
+                case KeyEvent.KEYCODE_H:
+                    return 12; // HEX
+                case KeyEvent.KEYCODE_O:
+                    return 14; // OCT
+                case KeyEvent.KEYCODE_G:
+                case KeyEvent.KEYCODE_ALT_LEFT:
+                    return 32; // g
+                case KeyEvent.KEYCODE_SHIFT_LEFT:
+                    return 31; // f
+                case KeyEvent.KEYCODE_S:
+                    return 33; // STO
+                case KeyEvent.KEYCODE_R:
+                    return 34; // RCL
+                case KeyEvent.KEYCODE_P:
+                    return 20; // R/S
+                case KeyEvent.KEYCODE_T:
+                    return 21; // SST
+                case KeyEvent.KEYCODE_W:
+                    return 38; // CHS
+                default:
+                    return -1;
+            }
+        }
+
         @Override
         public boolean onKey(View view, int keyCode, KeyEvent keyEvent) {
             KeypadInput keypadInput = KeypadInput.this;
-            int mappedKeyIndex = keypadInput.calculatorActivity.getCalculatorMode() == CalculatorMode.CC_12CP
-                    ? mapHardwareKey12CP(keyCode)
-                    : mapHardwareKey12C15C(keyCode);
-            if (mappedKeyIndex != -1 && keypadInput.landscapeKeyRects[mappedKeyIndex] != null) {
+            CalculatorMode mode = keypadInput.calculatorActivity.getCalculatorMode();
+            int mappedKeyIndex;
+            if (mode == CalculatorMode.CC_12CP) {
+                mappedKeyIndex = mapHardwareKey12CP(keyCode);
+            } else if (mode == CalculatorMode.CC_16C) {
+                mappedKeyIndex = mapHardwareKey16C(keyCode);
+            } else {
+                mappedKeyIndex = mapHardwareKey12C15C(keyCode);
+            }
+            Rect keyRect = keypadInput.getActiveKeyRect(mappedKeyIndex);
+            if (mappedKeyIndex != -1 && keyRect != null) {
                 if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
                     if (!keypadInput.isHardwareKeyPressed) {
-                        keypadInput.showKeyPressedFeedback(keypadInput.landscapeKeyRects[mappedKeyIndex], mappedKeyIndex);
+                        keypadInput.showKeyPressedFeedback(keyRect, mappedKeyIndex);
                         keypadInput.isHardwareKeyPressed = true;
                         keypadInput.isActiveKeyTriggered = false;
                         if (keypadInput.calculatorActivity.isTriggerOnPress()) {
@@ -491,9 +594,10 @@ public class KeypadInput {
         this.vibrator = (Vibrator) this.calculatorActivity.getSystemService("vibrator");
         int layoutId = this.calculatorActivity.isLandscape() ? R.id.mainLayoutLandscape : R.id.mainLayoutPortrait;
         this.mainLayout = (FrameLayout) this.calculatorActivity.findViewById(layoutId);
-        if (this.calculatorActivity.isLandscape()) {
-            this.mainLayout.setOnKeyListener(this.hardwareKeyListener);
-        }
+        this.mainLayout.setFocusable(true);
+        this.mainLayout.setFocusableInTouchMode(true);
+        this.mainLayout.requestFocus();
+        this.mainLayout.setOnKeyListener(this.hardwareKeyListener);
         updateLayoutDimensions();
         initializeKeyBounds();
         KeyHighlightOverlayView overlayView = new KeyHighlightOverlayView(this.calculatorActivity);
@@ -510,7 +614,7 @@ public class KeypadInput {
         CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
         if (mode == CalculatorMode.CC_12CP) {
             initializeKeyBounds12CP();
-        } else if (mode == CalculatorMode.CC_15C) {
+        } else if (mode == CalculatorMode.CC_15C || mode == CalculatorMode.CC_16C) {
             initializeKeyBounds15C();
         } else {
             initializeKeyBounds12C();

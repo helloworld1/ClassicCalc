@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">最簡手輸程式（計算 X 的平方並停止）：</string>
     <string name="Help_Example_12C_Caption">在 CC 12C 上點選「套用」後（自動加上行號與註解）：</string>
     <string name="Help_Example_15C_Caption">CC 15C（標籤 A：存入 R0，加 1 並返回）：</string>
-    <string name="Help_Step_Limits">&lt;b&gt;步數上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
+    <string name="Help_Step_Limits">&lt;b&gt;步數上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)、CC 16C (203)。</string>
     <string name="Settings">設定</string>
     <string name="Show">顯示</string>
     <string name="Always_On">螢幕恆亮</string>

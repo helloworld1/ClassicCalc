@@ -44,7 +44,7 @@
     <string name="program_help_example_12c" translatable="false">; Mode: 12C\n01- 36       ; ENTER\n02- 20       ; ×\n03- 31       ; R/S</string>
     <string name="Help_Example_15C_Caption">CC 15C (label A: store R0, add 1, return):</string>
     <string name="program_help_example_15c" translatable="false">; Mode: 15C\n001- 42,21,11 ; f LBL A\n002- 44 0     ; STO 0\n003- 1        ; 1\n004- 40       ; +\n005- 43 32    ; g RTN</string>
-    <string name="Help_Step_Limits">&lt;b&gt;Step Limits&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Step Limits&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Settings</string>
     <string name="Show">Show</string>
     <string name="Always_On">Always on</string>

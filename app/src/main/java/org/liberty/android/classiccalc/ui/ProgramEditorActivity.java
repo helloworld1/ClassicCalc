@@ -614,12 +614,10 @@ public class ProgramEditorActivity extends Activity {
 
     private String formatModeDisplayName(ProgramSerializer.Mode mode) {
         CharSequence[] names = getResources().getTextArray(R.array.mode_array);
-        if (mode == ProgramSerializer.Mode.CC_12CP && names.length > 1) {
-            return names[1].toString();
+        int idx = mode.ordinal();
+        if (idx >= 0 && idx < names.length) {
+            return names[idx].toString();
         }
-        if (mode == ProgramSerializer.Mode.CC_15C && names.length > 2) {
-            return names[2].toString();
-        }
-        return names.length > 0 ? names[0].toString() : mode.headerLabel;
+        return mode.headerLabel;
     }
 }

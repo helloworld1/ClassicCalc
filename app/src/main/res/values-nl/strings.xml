@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">Minimaal handmatig getypt programma (kwadrateer X en stop):</string>
     <string name="Help_Example_12C_Caption">Na tikken op Toepassen op CC 12C (regelnummers en opmerkingen automatisch toegevoegd):</string>
     <string name="Help_Example_15C_Caption">CC 15C (label A: sla R0 op, tel 1 op, keer terug):</string>
-    <string name="Help_Step_Limits">&lt;b&gt;Staplimieten&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Staplimieten&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Instellingen</string>
     <string name="Show">Tonen</string>
     <string name="Always_On">Altijd aan</string>

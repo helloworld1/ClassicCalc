@@ -48,7 +48,7 @@ flowchart TD
         Keypad["KeypadInput & KeyState"]
         Lcd["LcdView"]
         Thread["CalculationThread"]
-        Mode["CalculatorMode (CC_12C, CC_12CP, CC_15C)"]
+        Mode["CalculatorMode (CC_12C, CC_12CP, CC_15C, CC_16C)"]
         Settings["SettingsActivity"]
         ProgEditor["ProgramEditorActivity"]
         QuickGuide["QuickGuideActivity"]
@@ -56,7 +56,7 @@ flowchart TD
     end
 
     subgraph Engine["Engine Layer (org.liberty.android.classiccalc.engine)"]
-        Nut["NutEmulator (12C & 15C)"]
+        Nut["NutEmulator (12C, 15C & 16C)"]
         CalcEng["CalcEngine (12CP Engine)"]
         ProgSer["ProgramSerializer (.txt Save/Load)"]
         KeyHandler["KeyHandlerEngine"]
@@ -94,9 +94,9 @@ flowchart TD
 | Class | Responsibility |
 | :--- | :--- |
 | [`Application_12c.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/Application_12c.java) | Custom `Application` that tracks started activities via `ActivityLifecycleCallbacks` and updates the active profile's launcher `<activity-alias>` when the app transitions to the background. |
-| [`Calculator.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/Calculator.java) | Main calculator `Activity`. Manages orientation-dependent layout switching (`ViewSwitcher`), LCD positioning, idle wake-lock timeout, state persistence, pending Settings actions (reset / decimal separator swap), and bridges between the UI and engine instances (`emulator12C`, `engine12CP`, `emulator15C`). |
-| [`CalculatorMode.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/CalculatorMode.java) | Enum defining the three calculator modes (`CC_12C`, `CC_12CP`, `CC_15C`), their launcher `<activity-alias>` class names, and portrait/landscape faceplate and Quick Guide drawables. |
-| [`KeypadInput.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/KeypadInput.java) | Scales the high-resolution faceplate bitmaps (`1830×1080` / `1829×1080` 10×4 landscape and `1080×2025` top/bottom 5×4 full-39-key portrait), maps touch and hardware keyboard input to all 39 calculator keys plus the **CC** logo hitbox, renders pressed-key highlight overlays, triggers sound/haptic feedback on key-down, and registers keys according to the `Key Trigger` setting (`On release` by default, or `On press`). |
+| [`Calculator.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/Calculator.java) | Main calculator `Activity`. Manages orientation-dependent layout switching (`ViewSwitcher`), LCD positioning, idle wake-lock timeout, state persistence, pending Settings actions (reset / decimal separator swap), and bridges between the UI and engine instances (`EnumMap<CalculatorMode, NutEmulator>` for 12C/15C/16C and `engine12CP` for 12CP). |
+| [`CalculatorMode.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/CalculatorMode.java) | Enum defining the four calculator modes (`CC_12C`, `CC_12CP`, `CC_15C`, `CC_16C`), their `NutModel`, state filenames, launcher `<activity-alias>` class names, icons, and portrait/landscape faceplate and Quick Guide drawables. |
+| [`KeypadInput.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/KeypadInput.java) | Scales the high-resolution faceplate bitmaps (`1830×1080` / `1829×1080` 10×4 landscape and `1080×2025` top/bottom 5×4 full-39-key portrait), maps touch and hardware keyboard input (in both portrait and landscape, including `A`–`F` hex keys on `CC_16C`) to all 39 calculator keys plus the **CC** logo hitbox, renders pressed-key highlight overlays, triggers sound/haptic feedback on key-down, and registers keys according to the `Key Trigger` setting (`On release` by default, or `On press`). |
 | [`KeyState.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/KeyState.java) | Enum representing key highlight states (`IDLE`, `PRESSED`, `RELEASED`) rendered by `KeypadInput.KeyHighlightOverlayView`. |
 | [`CalculationThread.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/CalculationThread.java) | Background worker thread maintaining a circular key buffer and executing calculator cycles off the Android UI thread. |
 | [`LcdView.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/ui/LcdView.java) | Custom `View` that parses the engine's display string (`digits + 11 indicator characters`) and renders the 10-digit 7-segment display (`calc_font.ttf`), decimal points/commas, and status annunciators (`-`, `*`/`|`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`). |
@@ -111,10 +111,10 @@ flowchart TD
 
 Classic Calc uses two distinct pure-Java calculation engines:
 
-### 4.1 `NutEmulator` (CC 12C & CC 15C)
+### 4.1 `NutEmulator` (CC 12C, CC 15C & CC 16C)
 - **File**: [`NutEmulator.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/engine/NutEmulator.java)
-- **Design**: Cycle-accurate emulator for the HP Nut CPU architecture paired with embedded ROM images (12C and 15C).
-- **State Layout**: Stores CPU registers ($A, B, C, M, N, G$, $P, Q$, $F, S$, carry, program counter, call stack, RAM registers, and LCD segment bits) inside a little-endian `ByteBuffer` persisted to disk (`calc` for 12C, `calc15` for 15C).
+- **Design**: Cycle-accurate emulator for the HP Nut CPU architecture (`NutModel`: `CC_12C`, `CC_15C`, `CC_16C`) paired with embedded ROM images (6K-word 12C, 16K-word 15C, and 6K-word 16C).
+- **State Layout**: Stores CPU registers ($A, B, C, M, N, G$, $P, Q$, $F, S$, carry, program counter, call stack, RAM registers, and LCD segment bits) inside a little-endian `ByteBuffer` persisted to disk (`calc` for 12C, `calc15` for 15C, `calc16` for 16C).
 - **Key & Execution Cycle**:
   - `keyPressed(int keyCode, boolean isKeyUp)` updates the active key matrix state and queues key-down events into the key buffer.
   - `executeCalc()` runs CPU cycles until sleep/display refresh, decodes the 7-segment LCD bitmaps into formatted digits and status flags, notifies `Callback.updateLcd(String)`, and returns `<digits><11_status_chars>`.
@@ -150,7 +150,7 @@ The CC 12C Platinum engine is structured as a linear inheritance chain of 11 spe
 
 ### 4.3 `ProgramSerializer` (`.txt` Keystroke Program Import & Export)
 - **File**: [`ProgramSerializer.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/main/java/org/liberty/android/classiccalc/engine/ProgramSerializer.java)
-- **Design**: Mode-aware serializer and parser supporting `; Mode: 12C` / `12CP` / `15C` headers, step prefixes (`01-` / `001-`), auto-generated `; <mnemonic>` comments, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`), and atomic snapshot-backed program replacement that preserves stack, storage, and financial registers.
+- **Design**: Mode-aware serializer and parser supporting `; Mode: 12C` / `12CP` / `15C` / `16C` headers, step prefixes (`01-` / `001-`), hex keycode tokens (`A`–`F`) on 16C, auto-generated `; <mnemonic>` comments, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`), and atomic snapshot-backed program replacement that preserves stack, storage, and financial registers.
 
 ---
 
@@ -163,7 +163,7 @@ Both `NutEmulator.executeCalc()` and `CalcEngine.getResultPlusStatus()` return a
 ```
 
 - **Last 11 characters** (`raw.substring(raw.length() - 11)`): Each character is `'0'` (off) or `'1'` (on):
-  - **CC 12C / CC 15C (`NutEmulator`)**:
+  - **CC 12C / CC 15C / CC 16C (`NutEmulator`)**:
     `[0]="-"`, `[1]="*"`, `[2]="USER"`, `[3]="f"`, `[4]="g"`, `[5]="BEGIN"`, `[6]="G"`, `[7]="RAD"`, `[8]="D.MY"`, `[9]="C"`, `[10]="PRGM"`
   - **CC 12C Platinum (`CalcEngine`)**:
     `[0]="-"`, `[1]="|"`, `[2]="RPN"`, `[3]="ALG"`, `[4]="( )"`, `[5]="f"`, `[6]="g"`, `[7]="BEGIN"`, `[8]="D.MY"`, `[9]="C"`, `[10]="PRGM"`
@@ -198,15 +198,15 @@ adb install --user 0 -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 7. Unit Tests
 
-The engine has a fast, parallelized JUnit 4 local JVM unit test suite under `app/src/test/java/org/liberty/android/classiccalc/engine/` (47 tests, ~300 ms execution time):
+The engine has a fast, parallelized JUnit 4 local JVM unit test suite under `app/src/test/java/org/liberty/android/classiccalc/engine/` (50 tests, ~700 ms execution time):
 
 | Test Class | Coverage |
 | :--- | :--- |
-| [`NutEmulatorTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/NutEmulatorTest.java) | **11 tests**: CC 12C & CC 15C reset, RPN arithmetic (`+`, `-`, `×`, `÷`), `CHS`/`EEX`/`CLx`, stack `x≷y`, `STO`/`RCL`, `f`/`g` shift annunciators, TVM loan payment solver, 15C scientific functions ($\sqrt{x}, y^x, 1/x, \sin, \cos, \tan$), decimal separator swap, and state file save/restore. |
+| [`NutEmulatorTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/NutEmulatorTest.java) | **13 tests**: CC 12C, CC 15C & CC 16C reset, RPN arithmetic (`+`, `-`, `×`, `÷`), `CHS`/`EEX`/`CLx`, stack `x≷y`, `STO`/`RCL`, `f`/`g` shift annunciators, TVM loan payment solver, 15C scientific functions ($\sqrt{x}, y^x, 1/x, \sin, \cos, \tan$), 16C integer bases (`HEX`/`DEC`/`OCT`/`BIN`), word sizes, bitwise/shift/rotate ops, `FLOAT` mode, decimal separator swap, and state file save/restore. |
 | [`CalcMemoryAndBcdMathTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/CalcMemoryAndBcdMathTest.java) | **9 tests**: `CalcMemory` 8/16/32/64-bit signed/unsigned loads and stores, C string/memory helpers (`strlen`, `strcpy`, `memcpy`, `memset`, `atoi`, `inttostr_t`), `.rodata` constant verification (`CC_0`, `CC_1`, `CC_N1`, `CC_100`, `CC_PI`), BCD integer/u64/nibble conversions, string parsing/formatting, `fPack`/`fUnpack` round-trip, BCD arithmetic, rounding/truncation (`fiIP`, `fiFP`, `firnd`, `fitrunc`, `fifloor`, `ficeil`, `fichs2`, `fiabs2`), and comparisons (`fLT`, `fLE`, `fEQ`, `fNE`, `fZero`, `fimax`, `fimin`, `fiInteger`, `fiParity`). |
 | [`ScientificAndFinancialMathTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/ScientificAndFinancialMathTest.java) | **8 tests**: Factorials (`fifact_L`), permutations & combinations (`fipermComb_L`), trigonometry & inverse trig (`fitrig`, `fiatrig`), hyperbolic & inverse hyperbolic functions (`fisincosh`, `fitanh`, `fiasinh`, `fiacosh`, `fiatanh`), logs/exponentials/powers/roots (`fiexpm`, `filn`, `filog`, `flnp1`, `fpow`, `finthroot`), normal distribution upper-tail probability (`fiUTPN`), TVM solvers (`TVMPMT`, `TVMPV`, `TVMN`, `TVMI`, `TVMFV`), percentages/markup/margin/break-even/leap-year, and RPN stack operations. |
 | [`CalcEngineIntegrationTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/CalcEngineIntegrationTest.java) | **11 tests**: End-to-end CC 12CP keystroke simulation across RPN mode, scientific keys ($1/x, y^x, \sqrt{x}, x^2, n!$), percentage keys (`%`, `Δ%`, `%T`), Algebraic (`ALG`) mode with parentheses, `STO`/`RCL` storage register arithmetic (`STO +`, `STO ×`), TVM workflow, Cash Flow (`NPV` & `IRR`), statistics ($\Sigma+$, $\bar{x}$, $s$), date `ΔDYS`, keystroke program recording/execution, decimal separator swap, and state persistence. |
-| [`ProgramSerializerTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/ProgramSerializerTest.java) | **8 tests**: `.txt` program Save & Load round-trips across CC 15C, CC 12C, and CC 12CP, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`, `countInstructionLines`), `; Mode:` header detection, auto-generated `; <mnemonic>` comments, dot registers/labels, flexible 1–3 digit `GTO` target expansion, comma decimal & register preservation, editor empty-program clear (`allowEmpty`), and atomic error rollback. |
+| [`ProgramSerializerTest.java`](file:///home/liberty/mp/android/ClassicCalc/app/src/test/java/org/liberty/android/classiccalc/engine/ProgramSerializerTest.java) | **9 tests**: `.txt` program Save & Load round-trips across CC 15C, CC 16C, CC 12C, and CC 12CP, state-file façade APIs (`exportFromStateFile`, `saveToStateFile`, `countInstructionLines`), `; Mode:` header detection, hex keycode tokens (`A`–`F`) on 16C, auto-generated `; <mnemonic>` comments, dot registers/labels, flexible 1–3 digit `GTO` target expansion, comma decimal & register preservation, editor empty-program clear (`allowEmpty`), and atomic error rollback. |
 
 ### Running the Unit Tests
 

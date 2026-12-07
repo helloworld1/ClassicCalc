@@ -2,11 +2,12 @@
 
 ![Classic Calc Feature Graphic](arts/feature_graphic.png)
 
-**Classic Calc** (`org.liberty.android.classiccalc`) is an Android calculator application that faithfully reproduces three classic Voyager-series financial and scientific calculators in a single pure-Java Android app:
+**Classic Calc** (`org.liberty.android.classiccalc`) is an Android calculator application that faithfully reproduces four classic Voyager-series financial, scientific, and computer scientist calculators in a single pure-Java Android app:
 
 - **CC 12C Financial** — Classic RPN financial calculator
 - **CC 12C Platinum** — Enhanced financial calculator supporting both **RPN** and **Algebraic (ALG)** operating modes, expanded memory, and additional functions
 - **CC 15C Scientific** — Advanced RPN scientific programmable calculator
+- **CC 16C Computer Scientist** — Programmer's integer (`HEX`/`DEC`/`OCT`/`BIN`, 1–64 bit words) and floating-point RPN programmable calculator
 
 ---
 
@@ -60,15 +61,21 @@
 - **Combinatorics, Probability & Conversions**: Factorial ($x!$), permutations ($P_{y,x}$), combinations ($C_{y,x}$), random number generator (`RAN#`), polar/rectangular conversions ($\rightarrow P, \rightarrow R$), and angle/time conversions ($\rightarrow \text{H.MS}, \rightarrow \text{H}, \rightarrow \text{RAD}, \rightarrow \text{DEG}$).
 - **Full Keystroke Programmability**: Labels (`LBL`), subroutines (`GSB`, `RTN`), flags, loop control (`ISG`, `DSE`), and indirect addressing (`(i)`, `I`).
 
+### 4. CC 16C Computer Scientist (`CC_16C`)
+- **Integer Bases & Word Sizes**: Instant conversion and arithmetic across **Hexadecimal** (`HEX`), **Decimal** (`DEC`), **Octal** (`OCT`), and **Binary** (`BIN`) with configurable word sizes from **1 to 64 bits** (`WSIZE`), **1's Complement** (`1'S`), **2's Complement** (`2'S`), and **Unsigned** (`UNSGN`) representations, plus temporary base preview (`SHOW HEX`/`DEC`/`OCT`/`BIN`) and display window scrolling (`WINDOW`, `<`, `>`).
+- **Bitwise, Shift, Rotate & Mask Operations**: Logical `AND`, `OR`, `XOR`, `NOT`; single- and multi-bit shifts and rotates (`SL`, `SR`, `ASR`, `RL`, `RR`, `RLC`, `RRC`, `RLn`, `RRn`, `RLCn`, `RRCn`), left-justify (`LJ`), bit masks (`MASKL`, `MASKR`), bit count (`#B`), and bit set/clear/test (`SB`, `CB`, `B?`).
+- **Double-Word & Floating-Point Arithmetic**: Double-length multiply (`DBL×`), divide (`DBL÷`), and remainder (`DBLR`), plus full scientific **Floating-Point** mode (`FLOAT 0`–`9` / `FLOAT .`) with Carry (`C`) and Out-of-Range (`G`) status annunciators.
+- **Programmer Keystroke Programmability**: Up to 203 program steps with hexadecimal labels (`LBL 0`–`9`, `A`–`F`), `GSB`/`GTO`/`RTN`, loop counters (`DSZ`, `ISZ`), flags `0`–`5` (`SF`, `CF`, `F?`), conditional comparisons, and index/indirect addressing (`I`, `(i)`).
+
 ---
 
 ## User Interface & Controls
 
-- **Full-Function Portrait & Landscape Layouts**: Dedicated high-resolution 39-key faceplates in both portrait (top/bottom 5×4 split) and classic Voyager landscape (10×4) orientations across all three calculator modes.
+- **Full-Function Portrait & Landscape Layouts**: Dedicated high-resolution 39-key faceplates in both portrait (top/bottom 5×4 split) and classic Voyager landscape (10×4) orientations across all four calculator modes.
 - **Tactile Key Response**: Plays audio/haptic feedback immediately on key press (and **CC** badge tap) with configurable key trigger timing (`On release` by default, or `On press`).
 - **Interactive LCD**: Custom 7-segment LCD rendering (`fonts/calc_font.ttf`) with active status annunciators (`-`, `*`/`|`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`).
 - **Light & Dark Theme Support**: Settings, Quick Guide navigation, and About automatically adapt to system Light and Dark mode while keeping the calculator screen framed in black.
-- **Dynamic Launcher Icon**: Automatically updates the app launcher icon to match the selected calculator mode (`12C`, `12C Platinum`, or `15C`).
+- **Dynamic Launcher Icon**: Automatically updates the app launcher icon to match the selected calculator mode (`12C`, `12C Platinum`, `15C`, or `16C`).
 - **Automatic State Persistence**: Stack contents, financial registers, storage registers, modes, and programs are automatically saved on pause/exit and restored on launch for each calculator mode independently.
 
 ---
@@ -77,7 +84,7 @@
 
 Accessible by tapping the **CC** badge at the top right of the calculator faceplate:
 
-- **Calculator Mode**: Switch seamlessly between **12C**, **12C Platinum**, and **15C**.
+- **Calculator Mode**: Switch seamlessly between **12C**, **12C Platinum**, **15C**, and **16C**.
 - **Quick Guide**: View the built-in quick reference back-cover plate for the active calculator mode.
 - **Always on**: Keep the screen awake while the calculator is open (default off).
 - **Sound**: Enable or disable audible key click feedback on key press.

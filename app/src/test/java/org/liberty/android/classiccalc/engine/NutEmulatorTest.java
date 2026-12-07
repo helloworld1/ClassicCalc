@@ -70,17 +70,22 @@ public class NutEmulatorTest {
 
     private final AtomicReference<String> lastLcd12c = new AtomicReference<>("");
     private final AtomicReference<String> lastLcd15c = new AtomicReference<>("");
+    private final AtomicReference<String> lastLcd16c = new AtomicReference<>("");
     private NutEmulator emulator12c;
     private NutEmulator emulator15c;
+    private NutEmulator emulator16c;
     private File stateFile12c;
     private File stateFile15c;
+    private File stateFile16c;
 
     @Before
     public void setUp() throws Exception {
         stateFile12c = tempFolder.newFile("state12c.dat");
         stateFile15c = tempFolder.newFile("state15c.dat");
+        stateFile16c = tempFolder.newFile("state16c.dat");
         stateFile12c.delete();
         stateFile15c.delete();
+        stateFile16c.delete();
 
         NutEmulator.Callback callback12c = new NutEmulator.Callback() {
             @Override
@@ -119,6 +124,27 @@ public class NutEmulatorTest {
         return emulator15c;
     }
 
+    private NutEmulator getEmulator16c() {
+        if (emulator16c == null) {
+            NutEmulator.Callback callback16c = new NutEmulator.Callback() {
+                @Override
+                public int handleKeybuffer(int command) {
+                    return 0;
+                }
+
+                @Override
+                public void updateLcd(String lcdText) {
+                    lastLcd16c.set(lcdText);
+                }
+            };
+            emulator16c = new NutEmulator(
+                    NutEmulator.NutModel.CC_16C, stateFile16c.getAbsolutePath(), callback16c);
+            emulator16c.resetCalc();
+            emulator16c.executeCalc();
+        }
+        return emulator16c;
+    }
+
     private String pressKey(NutEmulator emu, int keyCode) {
         emu.keyPressed(keyCode, false);
         emu.keyPressed(keyCode, true);
@@ -134,7 +160,14 @@ public class NutEmulatorTest {
     }
 
     private String getRawLcd(NutEmulator emu) {
-        String raw = (emu == emulator12c) ? lastLcd12c.get() : lastLcd15c.get();
+        String raw;
+        if (emu == emulator12c) {
+            raw = lastLcd12c.get();
+        } else if (emu == emulator15c) {
+            raw = lastLcd15c.get();
+        } else {
+            raw = lastLcd16c.get();
+        }
         if (raw == null || raw.isEmpty()) {
             raw = emu.executeCalc();
         }
@@ -334,5 +367,94 @@ public class NutEmulatorTest {
         emu15.restoreCalcData();
         assertEquals(1234.5000, getDisplayDouble(emu15), 1e-6);
         assertFalse(lastLcd15c.get().isEmpty());
+    }
+
+    @Test
+    public void test16cIntegerRadixHexDecOctBinAndBitwiseOps() {
+        NutEmulator emu16 = getEmulator16c();
+        assertEquals(NutEmulator.NutModel.CC_16C, emu16.getModel());
+        // Default reset state on HP-16C is HEX mode, 16-bit 2's complement: "0 h"
+        assertEquals("0 h", getDisplayDigits(emu16));
+
+        // Enter A B C D in HEX -> "AbCd h"
+        pressKeys(emu16, 0, 1, 2, 3);
+        assertEquals("AbCd h", getDisplayDigits(emu16));
+
+        // Convert to DEC (key 13): 0xABCD in 16-bit 2's complement is -21555 ("-21555 d")
+        pressKey(emu16, 13);
+        assertEquals("-21555 d", getDisplayDigits(emu16));
+
+        // Switch to Unsigned mode: f UNSGN (key 31, key 28 = '3') -> 43981 d (no '-' indicator)
+        pressKeys(emu16, KEY_F, KEY_3);
+        assertEquals("43981 d", getDisplayDigits(emu16));
+        assertEquals('0', getIndicators(emu16).charAt(0));
+
+        // Switch to 8-bit WSIZE: 8 -> f WSIZE (key 31, key 33 = STO), then HEX (key 12)
+        // Lower 8 bits of 0xABCD = 0xCD -> "Cd h", and G (Out-of-Range, index 6) is set by truncation/WSIZE or arithmetic
+        pressKeys(emu16, KEY_8, KEY_F, KEY_STO, 12);
+        assertEquals("Cd h", getDisplayDigits(emu16));
+
+        // Convert 0xCD (205) to OCT (key 14) -> "315 o", then BIN (key 15) -> "11001101 b"
+        pressKey(emu16, 14);
+        assertEquals("315 o", getDisplayDigits(emu16));
+        pressKey(emu16, 15);
+        assertEquals("11001101 b", getDisplayDigits(emu16));
+
+        // Bitwise XOR (f ÷ = 31, 9), AND (f × = 31, 19), NOT (f − = 31, 29), SL (f A = 31, 0) in HEX:
+        pressKey(emu16, 12); // HEX
+        // 0xCD XOR 0xFF = 0x32
+        pressKeys(emu16, KEY_ENTER, 5, 5, KEY_F, KEY_DIV);
+        assertEquals("32 h", getDisplayDigits(emu16));
+        // NOT 0x32 in 8-bit = 0xCD
+        pressKeys(emu16, KEY_F, KEY_SUB);
+        assertEquals("Cd h", getDisplayDigits(emu16));
+        // SL (Shift Left 1 bit) on 0xCD (1100_1101) -> 0x9A (1001_1010) and Carry C (index 9) == '1'
+        pressKeys(emu16, KEY_F, 0);
+        assertEquals("9A h", getDisplayDigits(emu16));
+        assertEquals('1', getIndicators(emu16).charAt(9));
+
+        // Unsigned 8-bit overflow sets Out-of-Range G (index 6): 0xFF + 1 -> "0 h" with C=1 and G=1
+        pressKeys(emu16, 5, 5, KEY_ENTER, KEY_1, KEY_ADD);
+        assertEquals("0 h", getDisplayDigits(emu16));
+        assertEquals('1', getIndicators(emu16).charAt(9));
+        assertEquals('1', getIndicators(emu16).charAt(6));
+
+        // Setting Flag 3 (g SF 3) enables leading zeros ("00 h" for 8-bit word size)
+        pressKeys(emu16, KEY_G, KEY_4, KEY_3);
+        assertEquals("00 h", getDisplayDigits(emu16));
+    }
+
+    @Test
+    public void test16cFloatModeDecimalSwapAndStatePersistence() {
+        NutEmulator emu16 = getEmulator16c();
+        // Switch to FLOAT 4: f FLOAT 4 (key 31, key 34 = RCL, key 16 = '4')
+        pressKeys(emu16, KEY_F, KEY_RCL, KEY_4);
+        assertEquals("0.0000", getDisplayDigits(emu16));
+
+        // Push Y = 99, then enter X = 1234.5 -> 1,234.5000
+        pressKeys(emu16, KEY_9, KEY_9, KEY_ENTER);
+        pressKeys(emu16, KEY_1, KEY_2, KEY_3, KEY_4, KEY_DOT, KEY_5, KEY_ENTER);
+        assertEquals("1,234.5000", getDisplayDigits(emu16));
+
+        // Swap decimal separator on 16C and verify Y (99) was not clobbered when we swap back & x<>y
+        pressKeys(emu16, KEY_9, KEY_9, KEY_ENTER, KEY_1, KEY_2, KEY_3, KEY_4, KEY_DOT, KEY_5);
+        emu16.swapDecimalSep();
+        assertEquals("1.234,5000", getDisplayDigits(emu16));
+        emu16.swapDecimalSep();
+        assertEquals("1,234.5000", getDisplayDigits(emu16));
+
+        pressKey(emu16, KEY_XY);
+        assertEquals("99.0000", getDisplayDigits(emu16));
+
+        // Save and restore state
+        emu16.saveCalcData();
+        assertTrue(stateFile16c.exists());
+
+        emu16.resetCalc();
+        emu16.executeCalc();
+        assertEquals("0 h", getDisplayDigits(emu16));
+
+        emu16.restoreCalcData();
+        assertEquals("99.0000", getDisplayDigits(emu16));
     }
 }

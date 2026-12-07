@@ -88,13 +88,7 @@ public class AboutActivity extends Activity {
 
         ImageView appIcon = (ImageView) findViewById(R.id.aboutAppIcon);
         if (appIcon != null) {
-            int iconResId = R.drawable.icon;
-            if (mode == CalculatorMode.CC_12CP) {
-                iconResId = R.drawable.icon_12cp;
-            } else if (mode == CalculatorMode.CC_15C) {
-                iconResId = R.drawable.icon_15c;
-            }
-            appIcon.setImageResource(iconResId);
+            appIcon.setImageResource(mode.iconDrawableId);
         }
 
         TextView versionNameValue = (TextView) findViewById(R.id.aboutVersionNameValue);

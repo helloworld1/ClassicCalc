@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">最简手输程序（计算 X 的平方并停止）：</string>
     <string name="Help_Example_12C_Caption">在 CC 12C 上点击“应用”后（自动添加行号和注释）：</string>
     <string name="Help_Example_15C_Caption">CC 15C（标签 A：存入 R0，加 1 并返回）：</string>
-    <string name="Help_Step_Limits">&lt;b&gt;步数上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
+    <string name="Help_Step_Limits">&lt;b&gt;步数上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)、CC 16C (203)。</string>
     <string name="Settings">设置</string>
     <string name="Show">显示</string>
     <string name="Always_On">屏幕常亮</string>

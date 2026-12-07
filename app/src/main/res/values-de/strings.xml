@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">Minimales handgetipptes Programm (X quadrieren und stoppen):</string>
     <string name="Help_Example_12C_Caption">Nach Tippen auf Übernehmen beim CC 12C (Zeilennummern &amp; Kommentare automatisch ergänzt):</string>
     <string name="Help_Example_15C_Caption">CC 15C (Label A: R0 speichern, 1 addieren, zurückkehren):</string>
-    <string name="Help_Step_Limits">&lt;b&gt;Schrittgrenzen&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448).</string>
+    <string name="Help_Step_Limits">&lt;b&gt;Schrittgrenzen&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Einstellungen</string>
     <string name="Show">Anzeigen</string>
     <string name="Always_On">Immer eingeschaltet</string>

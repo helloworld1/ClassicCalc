@@ -40,7 +40,7 @@
     <string name="Help_Example_Minimal_Caption">手入力の最小プログラム例 (X を 2 乗して停止):</string>
     <string name="Help_Example_12C_Caption">CC 12C で「適用」タップ後 (行番号とコメントが自動追加):</string>
     <string name="Help_Example_15C_Caption">CC 15C (ラベル A: R0 に保存し 1 を足して戻る):</string>
-    <string name="Help_Step_Limits">&lt;b&gt;最大ステップ数&lt;/b&gt;: CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)。</string>
+    <string name="Help_Step_Limits">&lt;b&gt;最大ステップ数&lt;/b&gt;: CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)、CC 16C (203)。</string>
     <string name="Settings">設定</string>
     <string name="Show">表示</string>
     <string name="Always_On">常時オン</string>

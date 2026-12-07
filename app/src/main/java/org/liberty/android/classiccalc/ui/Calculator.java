@@ -22,6 +22,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ViewSwitcher;
 import java.util.Date;
+import java.util.EnumMap;
 import org.liberty.android.classiccalc.R;
 import org.liberty.android.classiccalc.engine.CalcEngine;
 import org.liberty.android.classiccalc.engine.CalcMemory;
@@ -41,9 +42,9 @@ public class Calculator extends Activity {
     boolean isKeepScreenOnSet;
 
     private CalculatorMode calculatorMode = CalculatorMode.CC_12C;
-    private NutEmulator emulator12C;
+    private final EnumMap<CalculatorMode, NutEmulator> nutEmulators =
+            new EnumMap<>(CalculatorMode.class);
     private CalcEngine engine12CP;
-    private NutEmulator emulator15C;
 
     boolean isCalculationThreadRunning = true;
     boolean isFullScreen = false;
@@ -127,21 +128,27 @@ public class Calculator extends Activity {
         }
     }
 
-    private void ensureCc12cLoaded() {
-        if (this.emulator12C == null) {
-            String statePath = CalculatorMode.CC_12C.getStateFilePath(this);
-            this.emulator12C = new NutEmulator(false, statePath, new NutEmulator.Callback() {
-                @Override
-                public int handleKeybuffer(int command) {
-                    return Calculator.this.handleKeybuffer(command);
-                }
+    private NutEmulator ensureNutLoaded(CalculatorMode mode) {
+        NutEmulator emulator = this.nutEmulators.get(mode);
+        if (emulator == null) {
+            String statePath = mode.getStateFilePath(this);
+            emulator = new NutEmulator(
+                    mode.nutModel,
+                    statePath,
+                    new NutEmulator.Callback() {
+                        @Override
+                        public int handleKeybuffer(int command) {
+                            return Calculator.this.handleKeybuffer(command);
+                        }
 
-                @Override
-                public void updateLcd(String lcdText) {
-                    Calculator.this.updateLcd(lcdText);
-                }
-            });
+                        @Override
+                        public void updateLcd(String lcdText) {
+                            Calculator.this.updateLcd(lcdText);
+                        }
+                    });
+            this.nutEmulators.put(mode, emulator);
         }
+        return emulator;
     }
 
     private void ensureCc12cpLoaded() {
@@ -161,30 +168,11 @@ public class Calculator extends Activity {
         }
     }
 
-    private void ensureCc15cLoaded() {
-        if (this.emulator15C == null) {
-            String statePath = CalculatorMode.CC_15C.getStateFilePath(this);
-            this.emulator15C = new NutEmulator(true, statePath, new NutEmulator.Callback() {
-                @Override
-                public int handleKeybuffer(int command) {
-                    return Calculator.this.handleKeybuffer(command);
-                }
-
-                @Override
-                public void updateLcd(String lcdText) {
-                    Calculator.this.updateLcd(lcdText);
-                }
-            });
-        }
-    }
-
     private void ensureActiveModeBridge() {
-        if (this.calculatorMode == CalculatorMode.CC_12C) {
-            ensureCc12cLoaded();
-        } else if (this.calculatorMode == CalculatorMode.CC_12CP) {
+        if (this.calculatorMode == CalculatorMode.CC_12CP) {
             ensureCc12cpLoaded();
-        } else if (this.calculatorMode == CalculatorMode.CC_15C) {
-            ensureCc15cLoaded();
+        } else {
+            ensureNutLoaded(this.calculatorMode);
         }
     }
 
@@ -249,17 +237,13 @@ public class Calculator extends Activity {
     }
 
     public String ExecuteCalcCC15c() {
-        ensureCc12cLoaded();
-        return this.emulator12C.executeCalc();
+        return ensureNutLoaded(CalculatorMode.CC_12C).executeCalc();
     }
 
     String executeCalcCycle() {
         ensureActiveModeBridge();
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            return this.emulator15C.executeCalc();
-        }
-        if (this.calculatorMode == CalculatorMode.CC_12C) {
-            return ExecuteCalcCC15c();
+        if (this.calculatorMode != CalculatorMode.CC_12CP) {
+            return ensureNutLoaded(this.calculatorMode).executeCalc();
         }
         return "";
     }
@@ -271,10 +255,8 @@ public class Calculator extends Activity {
 
     void keyPressed(int keyCode, boolean isKeyUp) {
         ensureActiveModeBridge();
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            this.emulator15C.keyPressed(keyCode, isKeyUp);
-        } else if (this.calculatorMode == CalculatorMode.CC_12C) {
-            keyPressedCC15c(keyCode, isKeyUp);
+        if (this.calculatorMode != CalculatorMode.CC_12CP) {
+            ensureNutLoaded(this.calculatorMode).keyPressed(keyCode, isKeyUp);
         }
     }
 
@@ -283,10 +265,7 @@ public class Calculator extends Activity {
         if (this.calculatorMode == CalculatorMode.CC_12CP) {
             return this.engine12CP.resetCalc();
         }
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            return this.emulator15C.resetCalc();
-        }
-        return resetCalcCC15c();
+        return ensureNutLoaded(this.calculatorMode).resetCalc();
     }
 
     String restoreActiveCalcData() {
@@ -294,10 +273,7 @@ public class Calculator extends Activity {
         if (this.calculatorMode == CalculatorMode.CC_12CP) {
             return this.engine12CP.restoreCalcData();
         }
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            return this.emulator15C.restoreCalcData();
-        }
-        return restoreCalcDataCC15c();
+        return ensureNutLoaded(this.calculatorMode).restoreCalcData();
     }
 
     int saveActiveCalcData() {
@@ -305,10 +281,7 @@ public class Calculator extends Activity {
         if (this.calculatorMode == CalculatorMode.CC_12CP) {
             return this.engine12CP.saveCalcData();
         }
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            return this.emulator15C.saveCalcData();
-        }
-        return saveCalcDataCC15c();
+        return ensureNutLoaded(this.calculatorMode).saveCalcData();
     }
 
     String swapActiveDecimalSep() {
@@ -316,10 +289,7 @@ public class Calculator extends Activity {
         if (this.calculatorMode == CalculatorMode.CC_12CP) {
             return this.engine12CP.swapDecimalSep();
         }
-        if (this.calculatorMode == CalculatorMode.CC_15C) {
-            return this.emulator15C.swapDecimalSepCC15c();
-        }
-        return swapDecimalSepCC12c();
+        return ensureNutLoaded(this.calculatorMode).swapDecimalSep();
     }
 
     private void swapDecimalSepForMode(CalculatorMode mode) {
@@ -328,16 +298,11 @@ public class Calculator extends Activity {
             this.engine12CP.restoreCalcData();
             this.engine12CP.swapDecimalSep();
             this.engine12CP.saveCalcData();
-        } else if (mode == CalculatorMode.CC_15C) {
-            ensureCc15cLoaded();
-            this.emulator15C.restoreCalcData();
-            this.emulator15C.swapDecimalSepCC15c();
-            this.emulator15C.saveCalcData();
         } else {
-            ensureCc12cLoaded();
-            this.emulator12C.restoreCalcData();
-            this.emulator12C.swapDecimalSepCC12c();
-            this.emulator12C.saveCalcData();
+            NutEmulator emulator = ensureNutLoaded(mode);
+            emulator.restoreCalcData();
+            emulator.swapDecimalSep();
+            emulator.saveCalcData();
         }
     }
 
@@ -422,8 +387,7 @@ public class Calculator extends Activity {
     }
 
     public void keyPressedCC15c(int keyCode, boolean isKeyUp) {
-        ensureCc12cLoaded();
-        this.emulator12C.keyPressed(keyCode, isKeyUp);
+        ensureNutLoaded(CalculatorMode.CC_12C).keyPressed(keyCode, isKeyUp);
     }
 
     int scaleTopMargin(int baseMargin) {
@@ -645,14 +609,8 @@ public class Calculator extends Activity {
                     if (this.engine12CP != null) {
                         this.engine12CP.reloadCalcData();
                     }
-                } else if (mode == CalculatorMode.CC_12C) {
-                    if (mode != this.calculatorMode) {
-                        this.emulator12C = null;
-                    }
-                } else if (mode == CalculatorMode.CC_15C) {
-                    if (mode != this.calculatorMode) {
-                        this.emulator15C = null;
-                    }
+                } else if (mode != this.calculatorMode) {
+                    this.nutEmulators.remove(mode);
                 }
             }
         }
@@ -708,13 +666,11 @@ public class Calculator extends Activity {
     }
 
     public String resetCalcCC15c() {
-        ensureCc12cLoaded();
-        return this.emulator12C.resetCalc();
+        return ensureNutLoaded(CalculatorMode.CC_12C).resetCalc();
     }
 
     public String restoreCalcDataCC15c() {
-        ensureCc12cLoaded();
-        return this.emulator12C.restoreCalcData();
+        return ensureNutLoaded(CalculatorMode.CC_12C).restoreCalcData();
     }
 
     void setRunningProgram(boolean running) {
@@ -722,13 +678,11 @@ public class Calculator extends Activity {
     }
 
     public int saveCalcDataCC15c() {
-        ensureCc12cLoaded();
-        return this.emulator12C.saveCalcData();
+        return ensureNutLoaded(CalculatorMode.CC_12C).saveCalcData();
     }
 
     public String swapDecimalSepCC12c() {
-        ensureCc12cLoaded();
-        return this.emulator12C.swapDecimalSepCC12c();
+        return ensureNutLoaded(CalculatorMode.CC_12C).swapDecimalSep();
     }
 
     void setSavedRunningLcdText(String text) {
