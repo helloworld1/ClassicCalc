@@ -2,6 +2,11 @@
 
 ![Classic Calc Feature Graphic](arts/feature_graphic.png)
 
+<p>
+  <a href="https://play.google.com/store/apps/details?id=org.liberty.android.classiccalc"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
+  <a href="https://github.com/helloworld1/ClassicCalc/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+</p>
+
 **Classic Calc** (`org.liberty.android.classiccalc`) is an Android calculator application that faithfully reproduces four classic Voyager-series financial, scientific, and computer scientist calculators in a single pure-Java Android app:
 
 - **CC 12C Financial** — Classic RPN financial calculator
