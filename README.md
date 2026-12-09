@@ -20,9 +20,9 @@
 
 ### Portrait Layouts (Full 39-Key Faceplates)
 
-| CC 12C Financial (TVM) | CC 12C Platinum (ALG & `( )`) | CC 15C Scientific (`RAD` & $\pi$) |
-| :---: | :---: | :---: |
-| [![CC 12C Portrait](arts/01_12c_portrait_tvm.png)](arts/01_12c_portrait_tvm.png) | [![CC 12C Platinum Portrait](arts/03_12cp_portrait_alg.png)](arts/03_12cp_portrait_alg.png) | [![CC 15C Portrait](arts/05_15c_portrait_scientific.png)](arts/05_15c_portrait_scientific.png) |
+| CC 12C Financial (TVM) | CC 12C Platinum (ALG & `( )`) | CC 15C Scientific (`RAD` & $\pi$) | CC 16C Computer Scientist (`HEX`) |
+| :---: | :---: | :---: | :---: |
+| [![CC 12C Portrait](arts/01_12c_portrait_tvm.png)](arts/01_12c_portrait_tvm.png) | [![CC 12C Platinum Portrait](arts/03_12cp_portrait_alg.png)](arts/03_12cp_portrait_alg.png) | [![CC 15C Portrait](arts/05_15c_portrait_scientific.png)](arts/05_15c_portrait_scientific.png) | [![CC 16C Portrait](arts/10_16c_portrait_hex.png)](arts/10_16c_portrait_hex.png) |
 
 ### Landscape Layouts (Classic Voyager Faceplates)
 
@@ -30,9 +30,9 @@
 | :---: | :---: |
 | [![CC 12C Landscape](arts/02_12c_landscape.png)](arts/02_12c_landscape.png) | [![CC 12C Platinum Landscape](arts/04_12cp_landscape_rpn.png)](arts/04_12cp_landscape_rpn.png) |
 
-| CC 15C Scientific (Complex Mode `C`) |
-| :---: |
-| [![CC 15C Landscape](arts/06_15c_landscape_complex.png)](arts/06_15c_landscape_complex.png) |
+| CC 15C Scientific (Complex Mode `C`) | CC 16C Computer Scientist (`BIN` & Carry `C`) |
+| :---: | :---: |
+| [![CC 15C Landscape](arts/06_15c_landscape_complex.png)](arts/06_15c_landscape_complex.png) | [![CC 16C Landscape](arts/11_16c_landscape_bin.png)](arts/11_16c_landscape_bin.png) |
 
 ### Quick Guide, Settings & Program Editor
 
@@ -67,9 +67,9 @@
 - **Full Keystroke Programmability**: Labels (`LBL`), subroutines (`GSB`, `RTN`), flags, loop control (`ISG`, `DSE`), and indirect addressing (`(i)`, `I`).
 
 ### 4. CC 16C Computer Scientist (`CC_16C`)
-- **Integer Bases & Word Sizes**: Instant conversion and arithmetic across **Hexadecimal** (`HEX`), **Decimal** (`DEC`), **Octal** (`OCT`), and **Binary** (`BIN`) with configurable word sizes from **1 to 64 bits** (`WSIZE`), **1's Complement** (`1'S`), **2's Complement** (`2'S`), and **Unsigned** (`UNSGN`) representations, plus temporary base preview (`SHOW HEX`/`DEC`/`OCT`/`BIN`) and display window scrolling (`WINDOW`, `<`, `>`).
-- **Bitwise, Shift, Rotate & Mask Operations**: Logical `AND`, `OR`, `XOR`, `NOT`; single- and multi-bit shifts and rotates (`SL`, `SR`, `ASR`, `RL`, `RR`, `RLC`, `RRC`, `RLn`, `RRn`, `RLCn`, `RRCn`), left-justify (`LJ`), bit masks (`MASKL`, `MASKR`), bit count (`#B`), and bit set/clear/test (`SB`, `CB`, `B?`).
-- **Double-Word & Floating-Point Arithmetic**: Double-length multiply (`DBL×`), divide (`DBL÷`), and remainder (`DBLR`), plus full scientific **Floating-Point** mode (`FLOAT 0`–`9` / `FLOAT .`) with Carry (`C`) and Out-of-Range (`G`) status annunciators.
+- **Integer Bases & Word Sizes**: Instant conversion and arithmetic across **Hexadecimal** (`HEX`), **Decimal** (`DEC`), **Octal** (`OCT`), and **Binary** (`BIN`) with configurable word sizes from **1 to 64 bits** (`WSIZE`), **1's Complement** (`1'S`), **2's Complement** (`2'S`), and **Unsigned** (`UNSGN`) representations, leading-zero display control (Flag `3`), temporary radix/status/memory previews (`SHOW HEX`/`DEC`/`OCT`/`BIN`, `STATUS`, `MEM`), and multi-window scrolling (`WINDOW`, `<`, `>`).
+- **Bitwise, Shift, Rotate & Mask Operations**: Logical `AND`, `OR`, `XOR`, `NOT`; single- and multi-bit shifts and rotates (`SL`, `SR`, `ASR`, `RL`, `RR`, `RLC`, `RRC`, `RLn`, `RRn`, `RLCn`, `RRCn`), left-justify (`LJ`), bit masks (`MASKL`, `MASKR`), bit population count (`#B`), and bit set/clear/test (`SB`, `CB`, `B?`).
+- **Double-Word & Floating-Point Arithmetic**: Double-length integer multiply (`DBL×`), divide (`DBL÷`), and remainder (`DBLR`), plus scientific **Floating-Point** mode (`FLOAT 0`–`9` / `FLOAT .`) with Carry (`C`) and Out-of-Range (`G`) status annunciators.
 - **Programmer Keystroke Programmability**: Up to 203 program steps with hexadecimal labels (`LBL 0`–`9`, `A`–`F`), `GSB`/`GTO`/`RTN`, loop counters (`DSZ`, `ISZ`), flags `0`–`5` (`SF`, `CF`, `F?`), conditional comparisons, and index/indirect addressing (`I`, `(i)`).
 
 ---
@@ -77,8 +77,8 @@
 ## User Interface & Controls
 
 - **Full-Function Portrait & Landscape Layouts**: Dedicated high-resolution 39-key faceplates in both portrait (top/bottom 5×4 split) and classic Voyager landscape (10×4) orientations across all four calculator modes.
-- **Tactile Key Response**: Plays audio/haptic feedback immediately on key press (and **CC** badge tap) with configurable key trigger timing (`On release` by default, or `On press`).
-- **Interactive LCD**: Custom 7-segment LCD rendering (`fonts/calc_font.ttf`) with active status annunciators (`-`, `*`/`|`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`).
+- **Tactile Key Response & Hardware Keyboard**: Plays audio/haptic feedback immediately on key press (and **CC** badge tap) with configurable key trigger timing (`On release` by default, or `On press`), plus physical keyboard input in both portrait and landscape (including direct `A`–`F` hexadecimal entry in `16C` mode).
+- **Interactive LCD**: Custom 7-segment LCD rendering (`fonts/calc_font.ttf`) supporting hexadecimal digits (`A`, `b`, `C`, `d`, `E`, `F`), radix suffixes (`h`, `d`, `o`, `b`), and active status annunciators (`-`, `*`/`|`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`).
 - **Light & Dark Theme Support**: Settings, Quick Guide navigation, and About automatically adapt to system Light and Dark mode while keeping the calculator screen framed in black.
 - **Dynamic Launcher Icon**: Automatically updates the app launcher icon to match the selected calculator mode (`12C`, `12C Platinum`, `15C`, or `16C`).
 - **Automatic State Persistence**: Stack contents, financial registers, storage registers, modes, and programs are automatically saved on pause/exit and restored on launch for each calculator mode independently.
@@ -97,7 +97,7 @@ Accessible by tapping the **CC** badge at the top right of the calculator facepl
 - **Key Trigger**: Choose when keys trigger (`On release` by default, or `On press`).
 - **Orientation**: Choose between `Auto` (full sensor), `Lock Landscape`, or `System`.
 - **Decimal Separator**: Select the decimal and thousands separator format (`Dot (1,234.56)` by default, or `Comma (1.234,56)`).
-- **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with `; <mnemonic>` comments, with menu options to **Load Program**, **Save Program**, **Clear Program**, and view built-in **Help** while preserving stack and data registers.
+- **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with auto-aligned step numbers and `; <mnemonic>` comments across all four modes (`12C`: 99 steps, `12C Platinum`: 399 steps, `15C`: 448 steps, `16C`: 203 steps with `A`–`F` hex keycode support), with menu options to **Load Program**, **Save Program**, **Clear Program**, and view built-in **Help** while preserving stack and data registers.
 - **Reset Calculator**: Clear and reset the active calculator's memory to factory defaults.
 - **About Classic Calc**: View version details and project repository link.
 
