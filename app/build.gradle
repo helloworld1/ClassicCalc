@@ -20,6 +20,11 @@ android {
         }
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
+
     androidComponents {
         onVariants(selector().withBuildType("debug")) { variant ->
             variant.applicationId.set("org.liberty.android.classiccalcdebug")

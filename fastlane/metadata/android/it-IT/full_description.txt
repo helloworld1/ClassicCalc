@@ -1,9 +1,10 @@
-Classic Calc è una ricreazione completamente gratuita, senza pubblicità e open source delle calcolatrici finanziarie e scientifiche della serie Voyager per Android in un'unica app: 12C Finanziaria, 12C Platinum e 15C Scientifica.
+Classic Calc è una ricreazione completamente gratuita, senza pubblicità e open source delle calcolatrici finanziarie, scientifiche e per programmatori della serie Voyager per Android in un'unica app: 12C Finanziaria, 12C Platinum, 15C Scientifica e 16C Computer Scientist.
 
 Modalità calcolatrice:
 - CC 12C Finanziaria: Autentica notazione polacca inversa (RPN) con stack a 4 livelli, valore temporale del denaro (TVM), analisi dei flussi di cassa (NPV e IRR), ammortamento, prezzo e rendimento obbligazionario (YTM), deprezzamento (SL, SOYD, DB), calcolo delle date, statistiche a due variabili / regressione lineare e programmazione dei tasti
 - CC 12C Platinum: Tutte le funzioni della 12C con in più doppia modalità RPN e Algebrica (ALG) con parentesi, aritmetica sui registri di memoria, x², annulla/backspace e capacità estesa di programmi e registri
 - CC 15C Scientifica: Calcolatrice scientifica RPN programmabile completa con funzioni trigonometriche e iperboliche (DEG/RAD/GRD), numeri complessi, operazioni con matrici, risoluzione numerica (SOLVE) e integrazione, fattoriali, permutazioni, combinazioni, numeri casuali e programmazione completa (LBL, GSB, RTN, flag, ISG/DSE, indirizzamento indiretto)
+- CC 16C Computer Scientist: Calcolatrice RPN per programmatori con basi intere HEX, DEC, OCT e BIN, lunghezza di parola da 1 a 64 bit (WSIZE), complemento a 1/2 e modalità senza segno, logica bit a bit (AND, OR, XOR, NOT), scorrimenti/rotazioni/maschere, aritmetica a doppia parola, modalità in virgola mobile (FLOAT) e programmazione fino a 203 passi (etichette 0–F, flag, DSZ/ISZ)
 
 Funzionalità:
 - Display LCD personalizzato a 7 segmenti con indicatori di stato autentici (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)

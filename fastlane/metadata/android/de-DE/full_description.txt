@@ -1,9 +1,10 @@
-Classic Calc ist eine vollständig kostenlose, werbefreie und quelloffene Nachbildung der Finanz- und Wissenschaftsrechner der Voyager-Serie für Android in einer einzigen App: 12C Finanzrechner, 12C Platinum und 15C Wissenschaftsrechner.
+Classic Calc ist eine vollständig kostenlose, werbefreie und quelloffene Nachbildung der Finanz-, Wissenschafts- und Programmierrechner der Voyager-Serie für Android in einer einzigen App: 12C Finanzrechner, 12C Platinum, 15C Wissenschaftsrechner und 16C Programmierrechner.
 
 Rechnermodi:
 - CC 12C Finanz: Authentische umgekehrte polnische Notation (RPN/UPN) mit 4-Ebenen-Stack, Finanzmathematik (TVM), Cashflow-Analyse (NPV & IRR), Tilgung, Anleihekurs & -rendite (YTM), Abschreibung (SL, SOYD, DB), Datumsberechnung, Zweivariablen-Statistik / lineare Regression und Tastenprogrammierung
 - CC 12C Platinum: Alle Funktionen des 12C plus umschaltbarem RPN- und Algebraik-Modus (ALG) mit Klammern, Speicherregister-Arithmetik, x², Rückgängig/Löschen sowie erweiterter Programm- und Speicherkapazität
 - CC 15C Wissenschaft: Vollwertiger programmierbarer RPN-Wissenschaftsrechner mit trigonometrischen und hyperbolischen Funktionen (DEG/RAD/GRD), komplexen Zahlen, Matrixoperationen, numerischem Gleichungslöser (SOLVE) und Integration, Fakultät, Permutationen, Kombinationen, Zufallszahlen und vollständiger Tastenprogrammierung (LBL, GSB, RTN, Flags, ISG/DSE, indirekte Adressierung)
+- CC 16C Computer Scientist: Programmier- und Informatik-RPN-Rechner mit HEX-, DEC-, OCT- und BIN-Basis, einstellbarer Wortbreite von 1–64 Bit (WSIZE), Einer-/Zweierkomplement und vorzeichenlosem Modus, bitweiser Logik (AND, OR, XOR, NOT), Schiebe-/Rotier-/Maskenoperationen, Doppelwort-Arithmetik, Gleitkommamodus (FLOAT) und 203-Schritt-Programmierung (Hex-Labels 0–F, Flags, DSZ/ISZ)
 
 Funktionen:
 - Individuelles 7-Segment-LCD-Display mit originalgetreuen Statusanzeigen (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)

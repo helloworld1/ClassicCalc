@@ -1,9 +1,10 @@
-Classic Calc is een volledig gratis, advertentievrije en open-source reconstructie van de financiële en wetenschappelijke rekenmachines uit de Voyager-serie voor Android in één app: 12C Financieel, 12C Platinum en 15C Wetenschappelijk.
+Classic Calc is een volledig gratis, advertentievrije en open-source reconstructie van de financiële, wetenschappelijke en programmeerrekenmachines uit de Voyager-serie voor Android in één app: 12C Financieel, 12C Platinum, 15C Wetenschappelijk en 16C Computer Scientist.
 
 Rekenmachinemodi:
 - CC 12C Financieel: Authentieke Omgekeerde Poolse Notatie (RPN) met 4-niveaustack, tijdswaarde van geld (TVM), kasstroomanalyse (NPV & IRR), aflossing, obligatiekoers en rendement (YTM), afschrijving (SL, SOYD, DB), datumberekeningen, statistiek met twee variabelen / lineaire regressie en toetsprogrammering
 - CC 12C Platinum: Alle functies van de 12C plus dubbele RPN- en Algebraïsche modus (ALG) met haakjes, registerrekenen, x², ongedaan maken/backspace en uitgebreide programma- en registercapaciteit
 - CC 15C Wetenschappelijk: Volledig programmeerbare wetenschappelijke RPN-rekenmachine met goniometrische en hyperbolische functies (DEG/RAD/GRD), complexe getallen, matrixbewerkingen, numerieke SOLVE en integratie, faculteit, permutaties, combinaties, willekeurige getallen en uitgebreide programmering (LBL, GSB, RTN, vlaggen, ISG/DSE, indirecte adressering)
+- CC 16C Computer Scientist: RPN-programmeerrekenmachine met HEX-, DEC-, OCT- en BIN-talstelsels, instelbare woordlengte van 1–64 bits (WSIZE), 1's/2's-complement en unsigned-modus, bitsgewijze logica (AND, OR, XOR, NOT), shifts/rotates/maskers, dubbele-woordrekenkunde, zwevendekomma-modus (FLOAT) en 203-staps programmering (hex-labels 0–F, vlaggen, DSZ/ISZ)
 
 Functies:
 - Aangepast 7-segments LCD-scherm met authentieke statusindicatoren (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)

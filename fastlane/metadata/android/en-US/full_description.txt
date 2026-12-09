@@ -1,9 +1,10 @@
-Classic Calc is a completely free, ads-free and open-sourced recreation of Voyager-series financial and scientific calculators to Android in a single app: 12C Financial, 12C Platinum, and 15C Scientific.
+Classic Calc is a completely free, ads-free and open-sourced recreation of Voyager-series financial, scientific, and computer scientist calculators for Android in a single app: 12C Financial, 12C Platinum, 15C Scientific, and 16C Computer Scientist.
 
 Calculator Modes:
 - CC 12C Financial: Authentic Reverse Polish Notation (RPN) 4-level stack, Time Value of Money (TVM), Cash Flow analysis (NPV & IRR), Amortization, Bond Price & YTM, Depreciation (SL, SOYD, DB), Date arithmetic, two-variable statistics / linear regression, and keystroke programming
 - CC 12C Platinum: Everything in the 12C plus dual RPN and Algebraic (ALG) modes with parentheses, storage register arithmetic, x^2, undo/backspace, and expanded program and register capacity
 - CC 15C Scientific: Full RPN scientific programmable calculator with trigonometric and hyperbolic functions (DEG/RAD/GRD), complex numbers, matrix operations, numerical SOLVE and integration, factorials, permutations, combinations, random numbers, and full keystroke programmability (LBL, GSB, RTN, flags, ISG/DSE, indirect addressing)
+- CC 16C Computer Scientist: Programmer's RPN calculator supporting HEX, DEC, OCT, and BIN integer bases, 1–64 bit word sizes (WSIZE), 1's/2's complement and unsigned modes, bitwise logic (AND, OR, XOR, NOT), shifts/rotates/masks, double-word arithmetic, floating-point mode (FLOAT), and 203-step keystroke programming (hex labels 0–F, flags, DSZ/ISZ, indirect addressing)
 
 Features:
 - Custom 7-segment LCD display with authentic status annunciators (RPN, ALG, ( ), f, g, BEGIN, G/RAD, D.MY, C, PRGM)
