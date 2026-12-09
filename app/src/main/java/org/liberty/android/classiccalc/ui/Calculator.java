@@ -260,6 +260,14 @@ public class Calculator extends Activity {
         }
     }
 
+    String getActiveStatusIndicators() {
+        ensureActiveModeBridge();
+        if (this.calculatorMode == CalculatorMode.CC_12CP) {
+            return this.engine12CP.getStatusIndicators();
+        }
+        return ensureNutLoaded(this.calculatorMode).getStatusIndicators();
+    }
+
     String resetActiveCalc() {
         ensureActiveModeBridge();
         if (this.calculatorMode == CalculatorMode.CC_12CP) {

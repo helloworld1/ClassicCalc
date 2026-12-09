@@ -517,4 +517,206 @@ public class NutEmulatorTest {
         assertTrue("Expected 10100101 b in SHOW BIN frames: " + frames, frames.contains("10100101 b"));
         assertEquals("A5 h", getDisplayDigits(emu16));
     }
+
+    private void assertNutHoldContinuesUntilRelease(
+            final NutEmulator emu,
+            final AtomicReference<String> lcdRef,
+            int holdKey,
+            String expectedHeldDisplay,
+            String expectedRestoredDisplay)
+            throws Exception {
+        emu.setTemporaryDisplayDelayMs(20L);
+        emu.keyPressed(holdKey, false);
+        Thread worker =
+                new Thread(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                emu.executeCalc();
+                            }
+                        });
+        worker.start();
+
+        // Wait until the held preview frame appears
+        long deadline = System.currentTimeMillis() + 500L;
+        String current = "";
+        while (System.currentTimeMillis() < deadline) {
+            String raw = lcdRef.get();
+            if (raw != null && raw.length() >= 11) {
+                current = raw.substring(0, raw.length() - 11).trim();
+                if (expectedHeldDisplay.equals(current)) {
+                    break;
+                }
+            }
+            Thread.sleep(10L);
+        }
+        assertEquals(expectedHeldDisplay, current);
+
+        // Hold well beyond temporaryDisplayDelayMs (20ms) and KEY_HOLD_IMMEDIATE_RELEASE_MS (250ms)
+        Thread.sleep(320L);
+        assertTrue("Expected executeCalc() to keep holding while key is down", worker.isAlive());
+        String rawWhileHeld = lcdRef.get();
+        assertEquals(
+                expectedHeldDisplay,
+                rawWhileHeld.substring(0, rawWhileHeld.length() - 11).trim());
+
+        // Release key and verify immediate revert to normal display
+        emu.keyPressed(holdKey, true);
+        worker.join(500L);
+        assertFalse("Expected executeCalc() to finish promptly on key release", worker.isAlive());
+        String rawAfterRelease = lcdRef.get();
+        assertEquals(
+                expectedRestoredDisplay,
+                rawAfterRelease.substring(0, rawAfterRelease.length() - 11).trim());
+    }
+
+    @Test
+    public void test12cHoldToShowPrefixAndMem() throws Exception {
+        pressKeys(
+                emulator12c,
+                KEY_1,
+                KEY_DOT,
+                KEY_2,
+                KEY_3,
+                KEY_4,
+                KEY_5,
+                KEY_6,
+                KEY_7,
+                KEY_8,
+                KEY_ENTER);
+        assertEquals("1.23", getDisplayDigits(emulator12c));
+
+        // Hold f + PREFIX (ENTER = 25)
+        pressKey(emulator12c, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emulator12c, lastLcd12c, KEY_ENTER, "1234567800", "1.23");
+
+        // Hold g + MEM (9 = key 8)
+        pressKey(emulator12c, KEY_G);
+        assertNutHoldContinuesUntilRelease(
+                emulator12c, lastLcd12c, KEY_9, "P-08  r-20", "1.23");
+    }
+
+    @Test
+    public void test15cHoldToShowPrefixMemAndImaginary() throws Exception {
+        NutEmulator emu15 = getEmulator15c();
+        pressKeys(
+                emu15,
+                KEY_1,
+                KEY_DOT,
+                KEY_2,
+                KEY_3,
+                KEY_4,
+                KEY_5,
+                KEY_6,
+                KEY_7,
+                KEY_8,
+                KEY_ENTER);
+        assertEquals("1.2346", getDisplayDigits(emu15));
+
+        // Hold f + CLEAR PREFIX (BSP = 24)
+        pressKey(emu15, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emu15, lastLcd15c, KEY_CLX, "1234567800", "1.2346");
+
+        // Enter Complex 3 + 4i (3 ENTER 4 f I), then hold f + (i) (COS = 13)
+        pressKeys(emu15, KEY_3, KEY_ENTER, KEY_4, KEY_F, KEY_TAN);
+        assertEquals("3.0000", getDisplayDigits(emu15));
+        pressKey(emu15, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emu15, lastLcd15c, KEY_COS, "4.0000", "3.0000");
+    }
+
+    @Test
+    public void test16cHoldToShowStatusShowAndPrefix() throws Exception {
+        NutEmulator emu16 = getEmulator16c();
+        pressKeys(emu16, 0, KEY_5);
+        assertEquals("A5 h", getDisplayDigits(emu16));
+
+        // Hold f + STATUS (. = 37)
+        pressKey(emu16, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emu16, lastLcd16c, KEY_DOT, "2-16-0000", "A5 h");
+
+        // Hold f + SHOW BIN (BIN = 15)
+        pressKey(emu16, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emu16, lastLcd16c, 15, "10100101 b", "A5 h");
+
+        // Switch to FLOAT 2, enter 1.2345678, hold f + CLEAR PRFX (BSP = 24)
+        pressKeys(
+                emu16,
+                KEY_F,
+                KEY_RCL,
+                KEY_2,
+                KEY_1,
+                KEY_DOT,
+                KEY_2,
+                KEY_3,
+                KEY_4,
+                KEY_5,
+                KEY_6,
+                KEY_7,
+                KEY_8,
+                KEY_ENTER);
+        assertEquals("1.23", getDisplayDigits(emu16));
+        pressKey(emu16, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                emu16, lastLcd16c, KEY_CLX, "1234567800", "1.23");
+    }
+
+    @Test
+    public void test12cpHoldToShowPrefixAndMem() throws Exception {
+        File state12cp = tempFolder.newFile("state12cp.dat");
+        state12cp.delete();
+        final AtomicReference<String> lastLcd12cp = new AtomicReference<>("");
+        CalcEngine engine12cp =
+                new CalcEngine(
+                        new CalcMemory.Callback() {
+                            @Override
+                            public int handleKeybuffer(int command) {
+                                return -1;
+                            }
+
+                            @Override
+                            public void updateLcd(String lcdText) {
+                                lastLcd12cp.set(lcdText);
+                            }
+                        },
+                        state12cp.getAbsolutePath());
+        engine12cp.setTemporaryDisplayDelayMs(20L);
+        engine12cp.resetCalc();
+
+        // Enter 1.2345 ENTER on 12CP ('1'=36, '.'=41, '2'=40, '3'=44, '4'=35, '5'=39, ENTER=32)
+        int[] setup = {36, 41, 40, 44, 35, 39, 32};
+        for (int k : setup) {
+            engine12cp.keyPressed(k, (byte) 0);
+            engine12cp.keyPressed(k, (byte) 1);
+        }
+
+        // Press f (17), then hold PREFIX (ENTER = 32)
+        engine12cp.keyPressed(17, (byte) 0);
+        engine12cp.keyPressed(17, (byte) 1);
+        String downPrefix = engine12cp.keyPressed(32, (byte) 0);
+        assertEquals(
+                "1234500000",
+                downPrefix.substring(0, downPrefix.length() - 11).trim());
+        Thread.sleep(280L);
+        long tUp = System.currentTimeMillis();
+        String upPrefix = engine12cp.keyPressed(32, (byte) 1);
+        long releaseMs = System.currentTimeMillis() - tUp;
+        assertEquals("1.23", upPrefix.substring(0, upPrefix.length() - 11).trim());
+        assertTrue("Expected immediate release after hold, took " + releaseMs + "ms", releaseMs < 150L);
+
+        // Press g (21), then hold MEM ('9' = 42)
+        engine12cp.keyPressed(21, (byte) 0);
+        engine12cp.keyPressed(21, (byte) 1);
+        String downMem = engine12cp.keyPressed(42, (byte) 0);
+        assertEquals(
+                "P-008 r-20",
+                downMem.substring(0, downMem.length() - 11).trim());
+        Thread.sleep(280L);
+        String upMem = engine12cp.keyPressed(42, (byte) 1);
+        assertEquals("1.23", upMem.substring(0, upMem.length() - 11).trim());
+    }
 }

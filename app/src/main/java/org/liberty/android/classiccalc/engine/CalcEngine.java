@@ -8,6 +8,10 @@ public final class CalcEngine extends KeyHandlerEngine {
         initMemory(callback, stateFilePath);
     }
 
+    public void setTemporaryDisplayDelayMs(long delayMs) {
+        this.temporaryDisplayDelayMs = Math.max(0L, delayMs);
+    }
+
     public synchronized String keyPressed(int key, byte isDown) {
         sysMainLoop((long) key, (isDown != 0) ? 1L : 0L);
         return getResultPlusStatus();

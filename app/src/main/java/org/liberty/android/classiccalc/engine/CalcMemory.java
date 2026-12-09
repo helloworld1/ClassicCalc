@@ -485,6 +485,36 @@ public abstract class CalcMemory {
         return res + status;
     }
 
+    public String getStatusIndicators() {
+        return readCString(g_StatusIndicators, 0x0c);
+    }
+
+    static final long KEY_HOLD_IMMEDIATE_RELEASE_MS = 250L;
+    long holdPreviewDownTimeMs = 0L;
+    long temporaryDisplayDelayMs = 1000L;
+
+    void waitAfterHoldPreview() {
+        long downMs = holdPreviewDownTimeMs;
+        holdPreviewDownTimeMs = 0L;
+        long remaining = temporaryDisplayDelayMs;
+        if (downMs > 0L) {
+            long heldMs = Math.max(0L, System.currentTimeMillis() - downMs);
+            if (heldMs >= KEY_HOLD_IMMEDIATE_RELEASE_MS) {
+                return;
+            }
+            remaining = Math.min(remaining, Math.max(0L, temporaryDisplayDelayMs - heldMs));
+        }
+        while (remaining > 0L && KeypadDriver_PeekKey() == 0L) {
+            long slice = Math.min(25L, remaining);
+            try {
+                Thread.sleep(slice);
+            } catch (InterruptedException ignored) {
+                break;
+            }
+            remaining -= slice;
+        }
+    }
+
     long handleKeyBuffer(long command) {
         return (callback != null) ? (long) callback.handleKeybuffer((int) command) : -1L;
     }

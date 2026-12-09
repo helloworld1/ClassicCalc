@@ -1687,6 +1687,7 @@ abstract class KeyHandlerEngine extends ProgramEngine {
             if ((keyCode & 0xffL) != 0L) {
                 LcdDriver_ClearAnnunciator(0L);
                 LcdDriver_PrintCalculatorLine(bytePtr1, 0L);
+                holdPreviewDownTimeMs = System.currentTimeMillis();
             }
             return 99L;
         } finally {
@@ -1699,7 +1700,7 @@ abstract class KeyHandlerEngine extends ProgramEngine {
         int savedSp = sp;
         long framePtr = allocFrame(144);
         try {
-            TimerDriver_WaitForTime(300L);
+            waitAfterHoldPreview();
             if (getI32(g_com_operationmode) == 0L) {
                 exprState = (long) (int) Basic_GetExpressState();
                 if (exprState == 2L || comma(exprState = (long) (int) Basic_GetExpressState(), exprState == 3L ? 1L : 0L) != 0L) {

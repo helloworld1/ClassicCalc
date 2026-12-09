@@ -2967,6 +2967,7 @@ abstract class ProgramEngine extends AlgebraicBasicEngine {
                 flag = (flag + 1L) & 0xffL;
                 tempVal2 = getU8(framePtr + 24L + flag);
             } while (tempVal2 != 0L);
+            UpdateLcdDisplay();
             putI32(g_com_keydown_state, 3L);
             return 0L;
         } finally {
@@ -3232,6 +3233,7 @@ abstract class ProgramEngine extends AlgebraicBasicEngine {
         long isInsertMode = 0L;
         Com_EndEditMode_IgnoreOP();
         Prog_GetMemoryState();
+        holdPreviewDownTimeMs = System.currentTimeMillis();
         isInsertMode = Com_GetXInsertMode() != 0L ? 1L : 0L;
         Com_SetXInsertMode(isInsertMode & 0xffL);
         return 99L;
@@ -3242,7 +3244,7 @@ abstract class ProgramEngine extends AlgebraicBasicEngine {
         long framePtr = allocFrame(144);
         try {
             if (getI32(g_com_keydown_state) == 3L) {
-                TimerDriver_WaitForTime(100L);
+                waitAfterHoldPreview();
                 KeypadDriver_ClearKeyBuffer();
                 putI32(g_com_keydown_state, 6L);
                 putCCReal(framePtr + 24L, Stack_GetX());

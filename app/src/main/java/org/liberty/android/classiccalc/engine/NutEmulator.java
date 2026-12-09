@@ -130,14 +130,18 @@ public class NutEmulator {
     private final long[] LcdData = new long[10];
     private boolean alwaysupdate = false;
     private int scron = 1;
+    private static final long KEY_HOLD_IMMEDIATE_RELEASE_MS = 250L;
+    private static final long KEY_TAP_PREVIEW_MS = 1000L;
+
     private final char[] digits = new char[120];
     private long s_prev_lcd_a = 0;
     private long s_prev_lcd_b = 0;
     private String g_ResultStub = "";
-    private String g_StatusIndicators = "00000000000";
+    private volatile String g_StatusIndicators = "00000000000";
     private int isFileRead = 0;
     private int StillBlinking = 0;
-    private long System_ = 0;
+    private final Object keyLock = new Object();
+    private volatile long System_ = 0;
     private int s_key_unk0 = 0;
     private int s_key_unk1 = 0;
     private int s_key_head = 0;
@@ -145,9 +149,14 @@ public class NutEmulator {
     private final byte[] s_key_buf = new byte[16];
     private int s_rs232_port = 0;
     private long temporaryDisplayDelayMs = 1500L;
+    private long holdDisplayStartMs = 0L;
 
     void setTemporaryDisplayDelayMs(long delayMs) {
         this.temporaryDisplayDelayMs = Math.max(0L, delayMs);
+    }
+
+    public String getStatusIndicators() {
+        return this.g_StatusIndicators;
     }
 
     public NutEmulator(boolean is15c, Callback callback) {
@@ -360,39 +369,52 @@ public class NutEmulator {
     }
 
     private boolean KeyBuffEmpty() {
-        return s_key_head == s_key_tail;
+        synchronized (keyLock) {
+            return s_key_head == s_key_tail;
+        }
     }
 
     private void KeyboardBufferClear() {
-        s_key_tail = 0;
-        s_key_head = 0;
+        synchronized (keyLock) {
+            s_key_tail = 0;
+            s_key_head = 0;
+        }
     }
 
     private long KeyBuffGetKey() {
-        if (s_key_head == s_key_tail) {
-            return 0xffffffffL;
+        final long key;
+        synchronized (keyLock) {
+            if (s_key_head == s_key_tail) {
+                return 0xffffffffL;
+            }
+            key = s_key_buf[s_key_head] & 0xffL;
+            s_key_head = (s_key_head == 15) ? 0 : (s_key_head + 1);
         }
-        long key = s_key_buf[s_key_head] & 0xffL;
-        s_key_head = (s_key_head == 15) ? 0 : (s_key_head + 1);
+        holdDisplayStartMs = 0L;
         handleKeyBuffer(1);
         return key;
     }
 
     private void AddKeyInBuffer(int arg) {
-        if (((s_key_head - 1) != s_key_tail) && (s_key_head != 0 || s_key_tail != 16)) {
-            int next = (s_key_tail == 15) ? 0 : (s_key_tail + 1);
-            s_key_buf[s_key_tail] = (byte) arg;
-            s_key_tail = next;
+        synchronized (keyLock) {
+            if (((s_key_head - 1) != s_key_tail) && (s_key_head != 0 || s_key_tail != 16)) {
+                int next = (s_key_tail == 15) ? 0 : (s_key_tail + 1);
+                s_key_buf[s_key_tail] = (byte) arg;
+                s_key_tail = next;
+            }
         }
     }
 
     private void initKeyBuffer() {
-        System_ = 0;
-        s_key_tail = 0;
-        s_key_head = 0;
-        s_key_unk0 = 0xff;
-        s_key_unk1 = 0;
-        s_rs232_port = 0;
+        synchronized (keyLock) {
+            System_ = 0;
+            s_key_tail = 0;
+            s_key_head = 0;
+            s_key_unk0 = 0xff;
+            s_key_unk1 = 0;
+            s_rs232_port = 0;
+        }
+        holdDisplayStartMs = 0L;
     }
 
     private static long KeyCodeToKeyMap(int arg) {
@@ -414,12 +436,18 @@ public class NutEmulator {
 
     public void keyPressed(int keyCode, boolean isKeyUp) {
         long lcdBitsB = KeyCodeToKeyMap(keyCode);
-        if (isKeyUp) {
-            System_ &= ~lcdBitsB;
-            return;
+        synchronized (keyLock) {
+            if (isKeyUp) {
+                System_ &= ~lcdBitsB;
+                return;
+            }
+            System_ |= lcdBitsB;
+            if (((s_key_head - 1) != s_key_tail) && (s_key_head != 0 || s_key_tail != 16)) {
+                int next = (s_key_tail == 15) ? 0 : (s_key_tail + 1);
+                s_key_buf[s_key_tail] = (byte) keyCode;
+                s_key_tail = next;
+            }
         }
-        System_ |= lcdBitsB;
-        AddKeyInBuffer(keyCode);
     }
 
     public String testKeyPressed() {
@@ -615,6 +643,7 @@ public class NutEmulator {
         fieldShifts[4] = (byte) carry;
         fieldMasks[4] = wpMask & 0xffffffffffffffL;
         g_calc.put(99, (byte) 0);
+        holdDisplayStartMs = 0L;
         int nextPc = 0;
         carry = (g_calc.get(0x61) != 0) ? 1 : 0;
 
@@ -674,39 +703,29 @@ public class NutEmulator {
                         continue mainLoop;
                     case 3:
                         if ((opcode >>> 6) == 0xf) {
-                            if (model == NutModel.CC_15C) {
-                                if (pc == 0x13be || pc == 0x16ee || pc == 0x13d0) {
-                                    if (System_ != 0) {
-                                        updatescreen();
-                                        try { Thread.sleep(15L); } catch (InterruptedException ignored) {}
-                                        carry = 1;
-                                    } else {
-                                        carry = 0;
+                            boolean isHoldCheck =
+                                    (model == NutModel.CC_15C
+                                            && (pc == 0x13be || pc == 0x16ee || pc == 0x13d0))
+                                    || (model == NutModel.CC_16C
+                                            && (pc == 0x00b7 || pc == 0x078a))
+                                    || (model == NutModel.CC_12C
+                                            && (pc == 0x0bf0 || pc == 0x17d1));
+                            if (isHoldCheck) {
+                                if (System_ != 0 && KeyBuffEmpty()) {
+                                    if (holdDisplayStartMs == 0L) {
+                                        holdDisplayStartMs = System.currentTimeMillis();
                                     }
-                                } else {
-                                    carry = !KeyBuffEmpty() ? 1 : 0;
-                                }
-                            } else if (model == NutModel.CC_16C) {
-                                if (pc == 0x00b7 || pc == 0x078a) {
-                                    if (System_ != 0) {
-                                        updatescreen();
-                                        try { Thread.sleep(15L); } catch (InterruptedException ignored) {}
-                                        carry = 1;
-                                    } else {
-                                        carry = 0;
+                                    updatescreen();
+                                    try {
+                                        Thread.sleep(g_calc.get(0x61) == 0 ? 15L : 2L);
+                                    } catch (InterruptedException ignored) {
                                     }
+                                    carry = 1;
                                 } else {
-                                    carry = !KeyBuffEmpty() ? 1 : 0;
+                                    carry = 0;
                                 }
                             } else {
-                                if (pc == 0xbf0) {
-                                    carry = 0;
-                                    if (g_calc.get(0x7f8) != 0) {
-                                        carry = (System_ != 0) ? 1 : 0;
-                                    }
-                                } else {
-                                    carry = !KeyBuffEmpty() ? 1 : 0;
-                                }
+                                carry = !KeyBuffEmpty() ? 1 : 0;
                             }
                         } else {
                             carry = (((1 << (kNutBitMap[opcode >>> 6] & 0x1f)) & g_calc.getInt(100)) != 0) ? 1 : 0;
@@ -741,8 +760,28 @@ public class NutEmulator {
                             alwaysupdate = true;
                             updatescreen();
                             long remaining = temporaryDisplayDelayMs;
+                            boolean isProgramRunning = (g_calc.getInt(100) & (1 << 2)) != 0;
+                            if (!isProgramRunning) {
+                                if (holdDisplayStartMs != 0L) {
+                                    long heldMs =
+                                            Math.max(
+                                                    0L,
+                                                    System.currentTimeMillis() - holdDisplayStartMs);
+                                    holdDisplayStartMs = 0L;
+                                    if (heldMs >= KEY_HOLD_IMMEDIATE_RELEASE_MS) {
+                                        remaining = 0L;
+                                    } else {
+                                        remaining =
+                                                Math.min(
+                                                        remaining,
+                                                        Math.max(0L, KEY_TAP_PREVIEW_MS - heldMs));
+                                    }
+                                } else {
+                                    remaining = Math.min(remaining, KEY_TAP_PREVIEW_MS);
+                                }
+                            }
                             while (remaining > 0L && KeyBuffEmpty()) {
-                                long slice = Math.min(50L, remaining);
+                                long slice = Math.min(25L, remaining);
                                 try {
                                     Thread.sleep(slice);
                                 } catch (InterruptedException ignored) {
@@ -862,13 +901,14 @@ public class NutEmulator {
                         }
                         carry = ((((int) g_calc.getLong(0x10)) >>> 4) ^ 0xffffffff) | 0xffffff00;
                         g_calc.putLong(0x10, (g_calc.getLong(0x10) & 0xfffffffffffff000L) | 0x37L);
+                        updatescreen();
                         do {
                             carry = carry + 1;
                             if (carry == 0) break;
                             try { Thread.sleep(10L); } catch (InterruptedException ignored) {}
-                        } while (System_ != 0);
+                        } while (System_ != 0 && KeyBuffEmpty());
                         carry = 0;
-                        if (System_ != 0) {
+                        if (System_ != 0 && KeyBuffEmpty()) {
                             wpMask = g_calc.getLong(0x10) & 0xfffffffffffff000L;
                             g_calc.putLong(0x10, wpMask);
                             carry = 1;
@@ -886,6 +926,7 @@ public class NutEmulator {
                             continue mainLoop;
                         case 1:
                             g_calc.put(99, (byte) 0);
+                            holdDisplayStartMs = 0L;
                             updatescreen();
                             return;
                         case 2:

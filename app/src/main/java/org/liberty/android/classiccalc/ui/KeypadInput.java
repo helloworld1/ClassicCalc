@@ -35,10 +35,16 @@ public class KeypadInput {
     FrameLayout mainLayout;
     private Vibrator vibrator;
 
+    private static final int SHIFT_NONE = 0;
+    private static final int SHIFT_F = 1;
+    private static final int SHIFT_G = 2;
+
     boolean isHardwareKeyPressed = false;
     boolean isLogoPressed = false;
     boolean isActiveKeyTriggered = false;
     int activeKeyIndex = -1;
+    private int activePointerId = MotionEvent.INVALID_POINTER_ID;
+    private int pendingShift = SHIFT_NONE;
     KeyState keyState = KeyState.IDLE;
     Rect landscapeLogoRect = new Rect();
     Rect portraitLogoRect = new Rect();
@@ -422,23 +428,29 @@ public class KeypadInput {
             Rect keyRect = keypadInput.getActiveKeyRect(mappedKeyIndex);
             if (mappedKeyIndex != -1 && keyRect != null) {
                 if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
-                    if (!keypadInput.isHardwareKeyPressed) {
-                        keypadInput.showKeyPressedFeedback(keyRect, mappedKeyIndex);
-                        keypadInput.isHardwareKeyPressed = true;
-                        keypadInput.isActiveKeyTriggered = false;
-                        if (keypadInput.calculatorActivity.isTriggerOnPress()) {
-                            keypadInput.isActiveKeyTriggered = true;
-                            keypadInput.triggerActiveKey();
-                        }
+                    if (keypadInput.isHardwareKeyPressed && keypadInput.activeKeyIndex == mappedKeyIndex) {
+                        return false;
+                    }
+                    if (keypadInput.isHardwareKeyPressed && keypadInput.activeKeyIndex != -1) {
+                        keypadInput.commitOrReleaseActiveKey();
+                    }
+                    keypadInput.showKeyPressedFeedback(keyRect, mappedKeyIndex);
+                    keypadInput.isHardwareKeyPressed = true;
+                    keypadInput.isActiveKeyTriggered = false;
+                    if (keypadInput.shouldPressDownImmediately(mode, mappedKeyIndex)) {
+                        keypadInput.pressActiveKeyDown(mode);
                     }
                 } else if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
-                    keypadInput.clearKeyHighlight();
-                    keypadInput.isHardwareKeyPressed = false;
-                    if (!keypadInput.isActiveKeyTriggered) {
-                        keypadInput.registerActiveKey();
-                    } else {
-                        keypadInput.activeKeyIndex = -1;
-                        keypadInput.isActiveKeyTriggered = false;
+                    if (keypadInput.activeKeyIndex == mappedKeyIndex) {
+                        keypadInput.clearKeyHighlight();
+                        keypadInput.isHardwareKeyPressed = false;
+                        if (keypadInput.isActiveKeyTriggered) {
+                            keypadInput.handleKeyUp();
+                            keypadInput.activeKeyIndex = -1;
+                            keypadInput.isActiveKeyTriggered = false;
+                        } else {
+                            keypadInput.registerActiveKey();
+                        }
                     }
                 }
             }
@@ -450,63 +462,69 @@ public class KeypadInput {
         KeypadTouchListener() {
         }
 
+        private void handlePointerTouchDown(
+                KeypadInput keypadInput, float x, float y, int pointerId) {
+            keypadInput.touchX = x;
+            keypadInput.touchY = y;
+            keypadInput.activeKeyIndex = -1;
+            keypadInput.isActiveKeyTriggered = false;
+            keypadInput.isLogoPressed = false;
+            keypadInput.activePointerId = pointerId;
+            CalculatorMode mode = keypadInput.calculatorActivity.getCalculatorMode();
+            boolean triggerOnPress = keypadInput.calculatorActivity.isTriggerOnPress();
+            boolean landscape = keypadInput.calculatorActivity.isLandscape();
+            Rect logoRect = landscape ? keypadInput.landscapeLogoRect : keypadInput.portraitLogoRect;
+            Rect[] keyRects = landscape ? keypadInput.landscapeKeyRects : keypadInput.portraitKeyRects;
+
+            if (keypadInput.isTouchInside(logoRect)) {
+                keypadInput.playClickSound();
+                keypadInput.triggerVibration();
+                if (triggerOnPress) {
+                    keypadInput.calculatorActivity.openSettingsScreen();
+                } else {
+                    keypadInput.isLogoPressed = true;
+                }
+                return;
+            }
+
+            for (int keyIndex = 0; keyIndex < keyRects.length; keyIndex++) {
+                if (keypadInput.isTouchInside(keyRects[keyIndex])) {
+                    keypadInput.showKeyPressedFeedback(keyRects[keyIndex], keyIndex);
+                    if (keypadInput.shouldPressDownImmediately(mode, keyIndex)) {
+                        keypadInput.pressActiveKeyDown(mode);
+                    }
+                    break;
+                }
+            }
+        }
+
         @Override
         public boolean onTouch(View view, MotionEvent motionEvent) {
             KeypadInput keypadInput = KeypadInput.this;
-            int action = motionEvent.getAction();
+            int action = motionEvent.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                keypadInput.touchX = motionEvent.getX();
-                keypadInput.touchY = motionEvent.getY();
-                keypadInput.activeKeyIndex = -1;
-                keypadInput.isActiveKeyTriggered = false;
-                keypadInput.isLogoPressed = false;
-                boolean triggerOnPress = keypadInput.calculatorActivity.isTriggerOnPress();
-                if (!keypadInput.calculatorActivity.isLandscape()) {
-                    if (keypadInput.isTouchInside(keypadInput.portraitLogoRect)) {
-                        keypadInput.playClickSound();
-                        keypadInput.triggerVibration();
-                        if (triggerOnPress) {
-                            keypadInput.calculatorActivity.openSettingsScreen();
-                        } else {
-                            keypadInput.isLogoPressed = true;
-                        }
-                    } else {
-                        for (int keyIndex = 0; keyIndex < keypadInput.portraitKeyRects.length; keyIndex++) {
-                            if (keypadInput.isTouchInside(keypadInput.portraitKeyRects[keyIndex])) {
-                                keypadInput.showKeyPressedFeedback(keypadInput.portraitKeyRects[keyIndex], keyIndex);
-                                if (triggerOnPress) {
-                                    keypadInput.isActiveKeyTriggered = true;
-                                    keypadInput.triggerActiveKey();
-                                }
-                                break;
-                            }
-                        }
-                    }
-                } else {
-                    if (keypadInput.isTouchInside(keypadInput.landscapeLogoRect)) {
-                        keypadInput.playClickSound();
-                        keypadInput.triggerVibration();
-                        if (triggerOnPress) {
-                            keypadInput.calculatorActivity.openSettingsScreen();
-                        } else {
-                            keypadInput.isLogoPressed = true;
-                        }
-                    } else {
-                        for (int keyIndex = 0; keyIndex < keypadInput.landscapeKeyRects.length; keyIndex++) {
-                            if (keypadInput.isTouchInside(keypadInput.landscapeKeyRects[keyIndex])) {
-                                keypadInput.showKeyPressedFeedback(keypadInput.landscapeKeyRects[keyIndex], keyIndex);
-                                if (triggerOnPress) {
-                                    keypadInput.isActiveKeyTriggered = true;
-                                    keypadInput.triggerActiveKey();
-                                }
-                                break;
-                            }
-                        }
-                    }
+                int pointerId = motionEvent.getPointerId(0);
+                handlePointerTouchDown(keypadInput, motionEvent.getX(0), motionEvent.getY(0), pointerId);
+            } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                int actionIndex = motionEvent.getActionIndex();
+                int pointerId = motionEvent.getPointerId(actionIndex);
+                if (keypadInput.activeKeyIndex != -1) {
+                    keypadInput.commitOrReleaseActiveKey();
+                } else if (keypadInput.isLogoPressed) {
+                    keypadInput.isLogoPressed = false;
                 }
+                handlePointerTouchDown(
+                        keypadInput,
+                        motionEvent.getX(actionIndex),
+                        motionEvent.getY(actionIndex),
+                        pointerId);
             } else if (action == MotionEvent.ACTION_MOVE) {
-                keypadInput.touchX = motionEvent.getX();
-                keypadInput.touchY = motionEvent.getY();
+                int pointerIndex = motionEvent.findPointerIndex(keypadInput.activePointerId);
+                if (pointerIndex < 0) {
+                    return false;
+                }
+                keypadInput.touchX = motionEvent.getX(pointerIndex);
+                keypadInput.touchY = motionEvent.getY(pointerIndex);
                 if (keypadInput.isLogoPressed) {
                     Rect logoRect = keypadInput.calculatorActivity.isLandscape()
                             ? keypadInput.landscapeLogoRect
@@ -519,13 +537,23 @@ public class KeypadInput {
                     Rect activeRect = keypadInput.getActiveKeyRect(keypadInput.activeKeyIndex);
                     if (!keypadInput.isTouchInside(activeRect)) {
                         keypadInput.clearKeyHighlight();
+                        if (keypadInput.isActiveKeyTriggered) {
+                            keypadInput.handleKeyUp();
+                        }
                         keypadInput.activeKeyIndex = -1;
                         keypadInput.isActiveKeyTriggered = false;
+                        keypadInput.activePointerId = MotionEvent.INVALID_POINTER_ID;
                     }
                 }
-            } else if (action == MotionEvent.ACTION_UP) {
-                keypadInput.touchX = motionEvent.getX();
-                keypadInput.touchY = motionEvent.getY();
+            } else if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP) {
+                int actionIndex = motionEvent.getActionIndex();
+                int pointerId = motionEvent.getPointerId(actionIndex);
+                if (action == MotionEvent.ACTION_POINTER_UP
+                        && pointerId != keypadInput.activePointerId) {
+                    return false;
+                }
+                keypadInput.touchX = motionEvent.getX(actionIndex);
+                keypadInput.touchY = motionEvent.getY(actionIndex);
                 if (keypadInput.isLogoPressed) {
                     keypadInput.isLogoPressed = false;
                     Rect logoRect = keypadInput.calculatorActivity.isLandscape()
@@ -537,18 +565,20 @@ public class KeypadInput {
                 }
                 keypadInput.clearKeyHighlight();
                 if (keypadInput.activeKeyIndex != -1) {
-                    if (!keypadInput.isActiveKeyTriggered) {
+                    if (keypadInput.isActiveKeyTriggered) {
+                        keypadInput.handleKeyUp();
+                        keypadInput.activeKeyIndex = -1;
+                        keypadInput.isActiveKeyTriggered = false;
+                    } else {
                         Rect activeRect = keypadInput.getActiveKeyRect(keypadInput.activeKeyIndex);
                         if (keypadInput.isTouchInside(activeRect)) {
                             keypadInput.registerActiveKey();
                         } else {
                             keypadInput.activeKeyIndex = -1;
                         }
-                    } else {
-                        keypadInput.activeKeyIndex = -1;
-                        keypadInput.isActiveKeyTriggered = false;
                     }
                 }
+                keypadInput.activePointerId = MotionEvent.INVALID_POINTER_ID;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 keypadInput.releaseActiveKey();
             }
@@ -923,8 +953,149 @@ public class KeypadInput {
         invalidateHighlightBounds();
     }
 
+    private static boolean isOnKey(CalculatorMode mode, int keyIndex) {
+        return mode == CalculatorMode.CC_12CP ? (keyIndex == 3) : (keyIndex == 30);
+    }
+
+    private static int getShiftKind(CalculatorMode mode, int keyIndex) {
+        if (mode == CalculatorMode.CC_12CP) {
+            if (keyIndex == 7) {
+                return SHIFT_F;
+            }
+            if (keyIndex == 11) {
+                return SHIFT_G;
+            }
+            return SHIFT_NONE;
+        }
+        if (keyIndex == 31) {
+            return SHIFT_F;
+        }
+        if (keyIndex == 32) {
+            return SHIFT_G;
+        }
+        return SHIFT_NONE;
+    }
+
+    private void recordShiftForKeyDown(CalculatorMode mode, int keyIndex) {
+        this.pendingShift = getShiftKind(mode, keyIndex);
+    }
+
+    private boolean isHoldPreviewKey(CalculatorMode mode, int keyIndex) {
+        String indicators = this.calculatorActivity.getActiveStatusIndicators();
+        CalculationThread thread = this.calculatorActivity.calculationThread;
+        if (thread == null || (!thread.isExecuting && thread.isBufferEmpty())) {
+            this.pendingShift = SHIFT_NONE;
+        }
+        boolean hasIndicators = indicators != null && indicators.length() >= 11;
+        boolean prgmActive = hasIndicators && indicators.charAt(10) == '1';
+        boolean fActive;
+        boolean gActive;
+        if (this.pendingShift != SHIFT_NONE) {
+            fActive = (this.pendingShift == SHIFT_F);
+            gActive = (this.pendingShift == SHIFT_G);
+        } else if (mode == CalculatorMode.CC_12CP) {
+            fActive = hasIndicators && indicators.charAt(5) == '1';
+            gActive = hasIndicators && indicators.charAt(6) == '1';
+        } else {
+            fActive = hasIndicators && indicators.charAt(3) == '1';
+            gActive = hasIndicators && indicators.charAt(4) == '1';
+        }
+
+        if (mode == CalculatorMode.CC_12CP) {
+            if (prgmActive) {
+                return false;
+            }
+            if (fActive) {
+                return keyIndex == 22; // f PREFIX
+            }
+            if (gActive) {
+                return keyIndex == 31 || keyIndex == 6; // g MEM, g BST
+            }
+            return keyIndex == 6 || keyIndex == 2; // SST, R/S
+        }
+        if (mode == CalculatorMode.CC_12C) {
+            if (prgmActive) {
+                return false;
+            }
+            if (fActive) {
+                return keyIndex == 25; // f PREFIX
+            }
+            if (gActive) {
+                return keyIndex == 8 || keyIndex == 21; // g MEM, g BST
+            }
+            return keyIndex == 21; // SST
+        }
+        if (mode == CalculatorMode.CC_15C) {
+            if (prgmActive) {
+                return !fActive && keyIndex == 10; // SST / g BST auto-repeat
+            }
+            if (fActive) {
+                return keyIndex == 24 || keyIndex == 13; // f CLEAR PREFIX, f (i)
+            }
+            if (gActive) {
+                return keyIndex == 34 || keyIndex == 10; // g MEM, g BST
+            }
+            return keyIndex == 10; // SST
+        }
+        if (mode == CalculatorMode.CC_16C) {
+            if (prgmActive) {
+                return !fActive && keyIndex == 21; // SST / g BST auto-repeat
+            }
+            if (fActive) {
+                return keyIndex == 24
+                        || keyIndex == 36
+                        || keyIndex == 37
+                        || (keyIndex >= 12 && keyIndex <= 15);
+            }
+            if (gActive) {
+                return keyIndex == 21; // g BST
+            }
+            return keyIndex == 21; // SST
+        }
+        return false;
+    }
+
+    private boolean shouldPressDownImmediately(CalculatorMode mode, int keyIndex) {
+        if (this.calculatorActivity.isTriggerOnPress()) {
+            return true;
+        }
+        return isHoldPreviewKey(mode, keyIndex);
+    }
+
+    private void pressActiveKeyDown(CalculatorMode mode) {
+        if (this.activeKeyIndex == -1) {
+            return;
+        }
+        if (isOnKey(mode, this.activeKeyIndex)) {
+            this.calculatorActivity.finish();
+            return;
+        }
+        recordShiftForKeyDown(mode, this.activeKeyIndex);
+        this.isActiveKeyTriggered = true;
+        handleKeyDown();
+    }
+
+    private void commitOrReleaseActiveKey() {
+        clearKeyHighlight();
+        CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
+        if (this.activeKeyIndex != -1) {
+            if (this.isActiveKeyTriggered) {
+                handleKeyUp();
+            } else if (!isOnKey(mode, this.activeKeyIndex)) {
+                recordShiftForKeyDown(mode, this.activeKeyIndex);
+                handleKeyDown();
+                handleKeyUp();
+            }
+        }
+        this.activeKeyIndex = -1;
+        this.isActiveKeyTriggered = false;
+        this.isHardwareKeyPressed = false;
+    }
+
     private void triggerActiveKey() {
         if (this.activeKeyIndex != -1) {
+            CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
+            recordShiftForKeyDown(mode, this.activeKeyIndex);
             handleKeyDown();
             handleKeyUp();
         }
@@ -941,10 +1112,16 @@ public class KeypadInput {
     public void releaseActiveKey() {
         this.isLogoPressed = false;
         this.isHardwareKeyPressed = false;
-        this.isActiveKeyTriggered = false;
+        this.activePointerId = MotionEvent.INVALID_POINTER_ID;
         if (this.activeKeyIndex != -1) {
+            if (this.isActiveKeyTriggered) {
+                handleKeyUp();
+            }
             this.activeKeyIndex = -1;
+            this.isActiveKeyTriggered = false;
             clearKeyHighlight();
+        } else {
+            this.isActiveKeyTriggered = false;
         }
     }
 
@@ -999,7 +1176,11 @@ public class KeypadInput {
             return;
         }
 
-        switch (this.activeKeyIndex) {
+        int keyIndex = this.activeKeyIndex;
+        if (keyIndex != 30) {
+            this.calculatorActivity.keyPressed(keyIndex, false);
+        }
+        switch (keyIndex) {
             case 9:
                 this.calculatorActivity.getCalculationThread().enqueueKey(9);
                 updateLayoutDimensions();
@@ -1008,17 +1189,13 @@ public class KeypadInput {
             case 35:
                 break;
             default:
-                if (this.activeKeyIndex >= 0 && this.activeKeyIndex <= 39) {
-                    this.calculatorActivity.getCalculationThread().enqueueKey(this.activeKeyIndex);
+                if (keyIndex >= 0 && keyIndex <= 39) {
+                    this.calculatorActivity.getCalculationThread().enqueueKey(keyIndex);
                 }
                 break;
         }
-        int keyIndex = this.activeKeyIndex;
-        if (keyIndex != 30) {
-            this.calculatorActivity.keyPressed(keyIndex, false);
-        }
         synchronized (this.calculatorActivity.getCalculationThread()) {
-            if (this.activeKeyIndex != 30) {
+            if (keyIndex != 30) {
                 this.calculatorActivity.getCalculationThread().notify();
             }
         }
