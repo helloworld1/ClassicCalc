@@ -75,25 +75,11 @@ class CalculationThread extends Thread {
                     Log.w("ClassicCalc.CalculationThread", "Error in Thread", exception);
                 }
             }
-            if (this.calculatorActivity.getCalculatorMode() == CalculatorMode.CC_12CP) {
-                while (this.calculatorActivity.isCalculationThreadRunning && !isBufferEmpty()) {
-                    int rawCode = dequeueKey();
-                    if (rawCode != -1) {
-                        boolean isKeyUp = (rawCode & 128) > 0;
-                        int keyCode = isKeyUp ? (rawCode - 128) : rawCode;
-                        this.isExecuting = true;
-                        String lcdText = this.calculatorActivity.executeKeyPressed12CP(keyCode, isKeyUp);
-                        this.calculatorActivity.updateLcdFromNative(lcdText);
-                        this.isExecuting = false;
-                    }
-                }
-            } else {
-                while (this.calculatorActivity.isCalculationThreadRunning && !isBufferEmpty()) {
-                    if ((isBufferEmpty() ? -1 : this.keyBuffer[this.readIndex]) != -1) {
-                        this.isExecuting = true;
-                        this.calculatorActivity.executeCalcCycle();
-                        this.isExecuting = false;
-                    }
+            while (this.calculatorActivity.isCalculationThreadRunning && !isBufferEmpty()) {
+                if ((isBufferEmpty() ? -1 : this.keyBuffer[this.readIndex]) != -1) {
+                    this.isExecuting = true;
+                    this.calculatorActivity.executeCalcCycle();
+                    this.isExecuting = false;
                 }
             }
         }

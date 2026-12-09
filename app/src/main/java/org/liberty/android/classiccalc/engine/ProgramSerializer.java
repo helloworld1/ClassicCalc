@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
+import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
 
 /**
  * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
@@ -90,7 +91,7 @@ public final class ProgramSerializer {
     private static final int VOYAGER_RDN_GTO = 33;
     private static final int VOYAGER_DOT = 48;
 
-    // NutEmulator internal key indices (CC 12C, CC 15C, CC 16C)
+    // Voyager engine key indices (CC 12C, CC 12CP, CC 15C, CC 16C)
     private static final int NUT_KEY_R2C1_15C_SST_16C_GSB = 10;
     private static final int NUT_KEY_RS = 20;
     private static final int NUT_KEY_R3C2_12C_16C_SST_15C_GSB = 21;
@@ -100,52 +101,34 @@ public final class ProgramSerializer {
     private static final int NUT_KEY_G = 32;
     private static final int NUT_KEY_15C_USER = 34;
 
-    // CalcEngine internal key indices (CC 12C Platinum)
-    private static final int CP_KEY_RS = 12;
-    private static final int CP_KEY_SST = 16;
-    private static final int CP_KEY_F = 17;
-    private static final int CP_KEY_RDN = 20;
-    private static final int CP_KEY_CLX = 28;
-
-    // Voyager keycode (0..49) -> NutEmulator key index (-1 = invalid / non-programmable)
+    // Voyager keycode (0..49) -> VoyagerEngine key index (-1 = invalid / non-programmable)
     private static final int[] NUT_KEY_BY_VOYAGER_CODE = new int[50];
-    // Voyager keycode (0..49) -> CalcEngine (12CP) key index (-1 = invalid / non-programmable)
-    private static final int[] CP_KEY_BY_VOYAGER_CODE = new int[50];
 
     static {
         Arrays.fill(NUT_KEY_BY_VOYAGER_CODE, -1);
-        Arrays.fill(CP_KEY_BY_VOYAGER_CODE, -1);
 
         // Digits 0..9
         int[] nutDigits = {36, 26, 27, 28, 16, 17, 18, 6, 7, 8};
-        int[] cpDigits = {37, 36, 40, 44, 35, 39, 43, 34, 38, 42};
         for (int d = 0; d <= 9; d++) {
             NUT_KEY_BY_VOYAGER_CODE[d] = nutDigits[d];
-            CP_KEY_BY_VOYAGER_CODE[d] = cpDigits[d];
         }
 
         // Row 1: 10 (÷), 11..16 (cols 1..6)
         int[] nutRow1 = {9, 0, 1, 2, 3, 4, 5};
-        int[] cpRow1 = {46, 10, 14, 18, 22, 26, 30};
         for (int i = 0; i <= 6; i++) {
             NUT_KEY_BY_VOYAGER_CODE[10 + i] = nutRow1[i];
-            CP_KEY_BY_VOYAGER_CODE[10 + i] = cpRow1[i];
         }
 
         // Row 2: 20 (×), 21..26 (cols 1..6)
         int[] nutRow2 = {19, 10, 11, 12, 13, 14, 15};
-        int[] cpRow2 = {47, 11, 15, 19, 23, 27, 31};
         for (int i = 0; i <= 6; i++) {
             NUT_KEY_BY_VOYAGER_CODE[20 + i] = nutRow2[i];
-            CP_KEY_BY_VOYAGER_CODE[20 + i] = cpRow2[i];
         }
 
         // Row 3: 30 (-), 31..36 (cols 1..6)
         int[] nutRow3 = {29, 20, 21, 22, 23, 24, 25};
-        int[] cpRow3 = {48, 12, 16, 20, 24, 28, 32};
         for (int i = 0; i <= 6; i++) {
             NUT_KEY_BY_VOYAGER_CODE[30 + i] = nutRow3[i];
-            CP_KEY_BY_VOYAGER_CODE[30 + i] = cpRow3[i];
         }
 
         // Row 4: 40 (+), 42 (f), 43 (g), 44 (STO), 45 (RCL), 48 (.), 49 (Σ+); 41 (ON) stays -1
@@ -156,14 +139,6 @@ public final class ProgramSerializer {
         NUT_KEY_BY_VOYAGER_CODE[45] = 34;
         NUT_KEY_BY_VOYAGER_CODE[48] = 37;
         NUT_KEY_BY_VOYAGER_CODE[49] = 38;
-
-        CP_KEY_BY_VOYAGER_CODE[40] = 49;
-        CP_KEY_BY_VOYAGER_CODE[42] = 17;
-        CP_KEY_BY_VOYAGER_CODE[43] = 21;
-        CP_KEY_BY_VOYAGER_CODE[44] = 25;
-        CP_KEY_BY_VOYAGER_CODE[45] = 29;
-        CP_KEY_BY_VOYAGER_CODE[48] = 41;
-        CP_KEY_BY_VOYAGER_CODE[49] = 45;
     }
 
     private ProgramSerializer() {}
@@ -177,11 +152,6 @@ public final class ProgramSerializer {
      * {@code .txt} listing without modifying the state file.
      */
     public static SaveResult exportFromStateFile(Mode mode, String stateFilePath) {
-        if (mode == Mode.CC_12CP) {
-            CalcEngine engine = new CalcEngine(null, stateFilePath);
-            engine.restoreCalcData();
-            return saveFrom12CP(engine);
-        }
         VoyagerEngine engine = createVoyagerEngine(mode, stateFilePath);
         engine.restoreCalcData();
         return saveFromVoyager(engine, mode);
@@ -195,13 +165,6 @@ public final class ProgramSerializer {
     public static SaveResult saveToStateFile(
             Mode mode, String stateFilePath, String programText, boolean allowEmpty)
             throws ProgramLoadException {
-        if (mode == Mode.CC_12CP) {
-            CalcEngine engine = new CalcEngine(null, stateFilePath);
-            engine.restoreCalcData();
-            loadInto12CP(engine, programText, allowEmpty);
-            engine.saveCalcData();
-            return saveFrom12CP(engine);
-        }
         VoyagerEngine engine = createVoyagerEngine(mode, stateFilePath);
         engine.restoreCalcData();
         loadIntoVoyager(engine, mode, programText, allowEmpty);
@@ -348,40 +311,11 @@ public final class ProgramSerializer {
     }
 
     /**
-     * Exports the current program from a {@link CalcEngine} (CC 12C Platinum) without
+     * Exports the current program from an {@link Engine12CP} (CC 12C Platinum) without
      * mutating the live engine's state.
      */
-    public static SaveResult saveFrom12CP(CalcEngine engine) {
-        byte[] snapshot = engine.exportStateBytes();
-
-        CalcEngine temp = new CalcEngine(null, null);
-        temp.resetCalc();
-        String raw = temp.importStateBytes(snapshot);
-
-        if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = press12CPKeys(temp, CP_KEY_F, CP_KEY_RS);
-        }
-        if (isErrorDisplay(getDigits(raw))) {
-            press12CPKeys(temp, CP_KEY_CLX);
-        }
-        if (temp.isCommaDecimalSep()) {
-            temp.swapDecimalSep();
-        }
-
-        // Reset PC to 000 in RUN mode via f PRGM, then enter PRGM mode via f P/R.
-        press12CPKeys(temp, CP_KEY_F, CP_KEY_RDN);
-        press12CPKeys(temp, CP_KEY_F, CP_KEY_RS);
-
-        List<String> rawKeycodeLines = new ArrayList<>();
-        for (int i = 0; i < MAX_STEP_SCAN; i++) {
-            raw = press12CPKeys(temp, CP_KEY_SST);
-            if (!appendStepFromLcd(getDigits(raw), Mode.CC_12CP, rawKeycodeLines)) {
-                break;
-            }
-        }
-
-        trimTrailingFiller(rawKeycodeLines, Mode.CC_12CP.trailingFillerCode);
-        return formatProgramListing(Mode.CC_12CP, rawKeycodeLines);
+    public static SaveResult saveFrom12CP(Engine12CP engine) {
+        return saveFromVoyager(engine, Mode.CC_12CP);
     }
 
     /**
@@ -477,61 +411,21 @@ public final class ProgramSerializer {
     }
 
     /**
-     * Atomically parses, validates, and loads a non-empty {@code .txt} program into a
-     * {@link CalcEngine} (CC 12C Platinum).
+     * Atomically parses, validates, and loads a non-empty {@code .txt} program into an
+     * {@link Engine12CP} (CC 12C Platinum).
      */
-    public static int loadInto12CP(CalcEngine engine, String text) throws ProgramLoadException {
+    public static int loadInto12CP(Engine12CP engine, String text) throws ProgramLoadException {
         return loadInto12CP(engine, text, false);
     }
 
     /**
-     * Atomically parses, validates, and loads a {@code .txt} program into a {@link CalcEngine}
+     * Atomically parses, validates, and loads a {@code .txt} program into an {@link Engine12CP}
      * (CC 12C Platinum), replacing the current program while preserving stack, storage, and
      * financial registers. On any error, the engine state is left completely unchanged.
      */
-    public static int loadInto12CP(CalcEngine engine, String text, boolean allowEmpty)
+    public static int loadInto12CP(Engine12CP engine, String text, boolean allowEmpty)
             throws ProgramLoadException {
-        List<ParsedLine> parsedLines =
-                validateLineCount(parseProgramText(text, Mode.CC_12CP), Mode.CC_12CP, allowEmpty);
-
-        byte[] snapshot = engine.exportStateBytes();
-        CalcEngine temp = new CalcEngine(null, null);
-        temp.resetCalc();
-        String raw = temp.importStateBytes(snapshot);
-
-        if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = press12CPKeys(temp, CP_KEY_F, CP_KEY_RS);
-        }
-        if (isErrorDisplay(getDigits(raw))) {
-            press12CPKeys(temp, CP_KEY_CLX);
-        }
-
-        boolean wasComma = temp.isCommaDecimalSep();
-        if (wasComma) {
-            temp.swapDecimalSep();
-        }
-
-        // Enter PRGM mode (f P/R) and clear program memory (f CLEAR PRGM)
-        press12CPKeys(temp, CP_KEY_F, CP_KEY_RS);
-        press12CPKeys(temp, CP_KEY_F, CP_KEY_RDN);
-
-        for (int idx = 0; idx < parsedLines.size(); idx++) {
-            ParsedLine stepLine = parsedLines.get(idx);
-            for (int voyagerCode : stepLine.expandedKeycodes) {
-                int cpKey = lookupEngineKey(CP_KEY_BY_VOYAGER_CODE, voyagerCode, stepLine.lineNumber);
-                raw = press12CPKeys(temp, cpKey);
-            }
-            verifyRecordedStep(getDigits(raw), idx + 1, stepLine.lineNumber);
-        }
-
-        // Exit PRGM mode via f P/R (resets currpos to 0 and restores X display)
-        press12CPKeys(temp, CP_KEY_F, CP_KEY_RS);
-        if (wasComma) {
-            temp.swapDecimalSep();
-        }
-
-        engine.importStateBytes(temp.exportStateBytes());
-        return parsedLines.size();
+        return loadIntoVoyager(engine, Mode.CC_12CP, text, allowEmpty);
     }
 
     // -------------------------------------------------------------------------
@@ -1425,6 +1319,9 @@ public final class ProgramSerializer {
         if (mode == Mode.CC_12C) {
             return new Engine12C(stateFilePath, null);
         }
+        if (mode == Mode.CC_12CP) {
+            return new Engine12CP(stateFilePath, null);
+        }
         return new NutEmulator(modeToNutModel(mode), stateFilePath, null);
     }
 
@@ -1463,7 +1360,7 @@ public final class ProgramSerializer {
     }
 
     private static String togglePrgmVoyager(VoyagerEngine engine, Mode mode) {
-        int shiftKey = (mode == Mode.CC_12C) ? NUT_KEY_F : NUT_KEY_G;
+        int shiftKey = (mode == Mode.CC_12C || mode == Mode.CC_12CP) ? NUT_KEY_F : NUT_KEY_G;
         return pressVoyagerKeys(engine, shiftKey, NUT_KEY_RS);
     }
 
@@ -1476,17 +1373,8 @@ public final class ProgramSerializer {
             // In RUN mode on 16C, g RTN (43, 21) sets PC to 000 without altering stack or program
             return pressVoyagerKeys(engine, NUT_KEY_G, NUT_KEY_R2C1_15C_SST_16C_GSB);
         }
-        // In RUN mode on 12C, f PRGM sets PC to 00 without clearing program memory
+        // In RUN mode on 12C / 12CP, f PRGM sets PC to 00 / 000 without clearing program memory
         return pressVoyagerKeys(engine, NUT_KEY_F, NUT_KEY_RDN);
-    }
-
-    private static String press12CPKeys(CalcEngine engine, int... keyCodes) {
-        String res = "";
-        for (int code : keyCodes) {
-            engine.keyPressed(code, (byte) 0);
-            res = engine.keyPressed(code, (byte) 1);
-        }
-        return res;
     }
 
     private static String getDigits(String raw) {

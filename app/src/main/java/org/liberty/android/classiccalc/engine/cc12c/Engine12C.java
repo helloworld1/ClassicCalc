@@ -4,6 +4,7 @@ import org.liberty.android.classiccalc.engine.voyager.AbstractVoyagerEngine;
 import org.liberty.android.classiccalc.engine.voyager.CalcErrorException;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerKeys;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
 
 /**
@@ -192,19 +193,7 @@ public final class Engine12C extends AbstractVoyagerEngine {
     }
 
     private static int keyToDigit(int keyCode) {
-        switch (keyCode) {
-            case KEY_0: return 0;
-            case KEY_1: return 1;
-            case KEY_2: return 2;
-            case KEY_3: return 3;
-            case KEY_4: return 4;
-            case KEY_5: return 5;
-            case KEY_6: return 6;
-            case KEY_7: return 7;
-            case KEY_8: return 8;
-            case KEY_9: return 9;
-            default: return -1;
-        }
+        return VoyagerKeys.keyToDigit(keyCode);
     }
 
     // -------------------------------------------------------------------------
@@ -767,27 +756,7 @@ public final class Engine12C extends AbstractVoyagerEngine {
         }
         s.entry.commit(s.stack);
         s.tvmSolveReady = false;
-        VoyagerBcd.Result res;
-        switch (op) {
-            case 0:
-                res = s.regs[regIdx].addWithOverflow(s.stack.x);
-                break;
-            case 1:
-                res = s.regs[regIdx].subWithOverflow(s.stack.x);
-                break;
-            case 2:
-                res = s.regs[regIdx].mulWithOverflow(s.stack.x);
-                break;
-            case 3:
-                res = s.regs[regIdx].divWithOverflow(s.stack.x);
-                break;
-            default:
-                return;
-        }
-        if (res.overflowed) {
-            throw new CalcErrorException(1);
-        }
-        s.regs[regIdx] = res.value;
+        s.regs[regIdx] = Financial12C.applyRegisterArithmetic(s.regs[regIdx], op, s.stack.x);
         s.stack.stackLiftEnabled = true;
     }
 

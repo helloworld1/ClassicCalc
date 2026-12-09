@@ -13,6 +13,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.rules.Timeout;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
+import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
 
 /**
  * Comprehensive unit tests for {@link NutEmulator} covering CC 12C and CC 15C
@@ -672,9 +673,10 @@ public class NutEmulatorTest {
         File state12cp = tempFolder.newFile("state12cp.dat");
         state12cp.delete();
         final AtomicReference<String> lastLcd12cp = new AtomicReference<>("");
-        CalcEngine engine12cp =
-                new CalcEngine(
-                        new CalcMemory.Callback() {
+        Engine12CP engine12cp =
+                new Engine12CP(
+                        state12cp.getAbsolutePath(),
+                        new VoyagerEngine.Callback() {
                             @Override
                             public int handleKeybuffer(int command) {
                                 return -1;
@@ -684,41 +686,29 @@ public class NutEmulatorTest {
                             public void updateLcd(String lcdText) {
                                 lastLcd12cp.set(lcdText);
                             }
-                        },
-                        state12cp.getAbsolutePath());
-        engine12cp.setTemporaryDisplayDelayMs(20L);
+                        });
         engine12cp.resetCalc();
+        engine12cp.executeCalc();
 
-        // Enter 1.2345 ENTER on 12CP ('1'=36, '.'=41, '2'=40, '3'=44, '4'=35, '5'=39, ENTER=32)
-        int[] setup = {36, 41, 40, 44, 35, 39, 32};
-        for (int k : setup) {
-            engine12cp.keyPressed(k, (byte) 0);
-            engine12cp.keyPressed(k, (byte) 1);
-        }
+        pressKeys(
+                engine12cp,
+                KEY_1,
+                KEY_DOT,
+                KEY_2,
+                KEY_3,
+                KEY_4,
+                KEY_5,
+                KEY_ENTER);
+        assertEquals("1.23", getDisplayDigits(engine12cp));
 
-        // Press f (17), then hold PREFIX (ENTER = 32)
-        engine12cp.keyPressed(17, (byte) 0);
-        engine12cp.keyPressed(17, (byte) 1);
-        String downPrefix = engine12cp.keyPressed(32, (byte) 0);
-        assertEquals(
-                "1234500000",
-                downPrefix.substring(0, downPrefix.length() - 11).trim());
-        Thread.sleep(280L);
-        long tUp = System.currentTimeMillis();
-        String upPrefix = engine12cp.keyPressed(32, (byte) 1);
-        long releaseMs = System.currentTimeMillis() - tUp;
-        assertEquals("1.23", upPrefix.substring(0, upPrefix.length() - 11).trim());
-        assertTrue("Expected immediate release after hold, took " + releaseMs + "ms", releaseMs < 150L);
+        // Hold f + PREFIX (ENTER = 25)
+        pressKey(engine12cp, KEY_F);
+        assertNutHoldContinuesUntilRelease(
+                engine12cp, lastLcd12cp, KEY_ENTER, "1234500000", "1.23");
 
-        // Press g (21), then hold MEM ('9' = 42)
-        engine12cp.keyPressed(21, (byte) 0);
-        engine12cp.keyPressed(21, (byte) 1);
-        String downMem = engine12cp.keyPressed(42, (byte) 0);
-        assertEquals(
-                "P-008 r-20",
-                downMem.substring(0, downMem.length() - 11).trim());
-        Thread.sleep(280L);
-        String upMem = engine12cp.keyPressed(42, (byte) 1);
-        assertEquals("1.23", upMem.substring(0, upMem.length() - 11).trim());
+        // Hold g + MEM (9 = key 8)
+        pressKey(engine12cp, KEY_G);
+        assertNutHoldContinuesUntilRelease(
+                engine12cp, lastLcd12cp, KEY_9, "P-008 r-20", "1.23");
     }
 }

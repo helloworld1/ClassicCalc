@@ -23,6 +23,19 @@ public final class VoyagerDisplay {
     public static final int IND_C = 9;
     public static final int IND_PRGM = 10;
 
+    /** CC 12C Platinum 11-slot status annunciator indices consumed by {@code LcdView}. */
+    public static final int IND_12CP_MINUS = 0;
+    public static final int IND_12CP_UNDO = 1;
+    public static final int IND_12CP_RPN = 2;
+    public static final int IND_12CP_ALG = 3;
+    public static final int IND_12CP_PARENS = 4;
+    public static final int IND_12CP_F = 5;
+    public static final int IND_12CP_G = 6;
+    public static final int IND_12CP_BEGIN = 7;
+    public static final int IND_12CP_DMY = 8;
+    public static final int IND_12CP_C = 9;
+    public static final int IND_12CP_PRGM = 10;
+
     /** Resolved numeric formatting mode for a value under active {@code FIX}/{@code SCI} settings. */
     public static final class FormatInfo {
         public final boolean useSci;
@@ -59,6 +72,35 @@ public final class VoyagerDisplay {
             begin ? '1' : '0',
             bigG ? '1' : '0',
             rad ? '1' : '0',
+            dmy ? '1' : '0',
+            cFlag ? '1' : '0',
+            prgm ? '1' : '0'
+        };
+        return new String(c);
+    }
+
+    /** Builds the 11-character indicator string for CC 12C Platinum ({@code - | RPN ALG ( ) f g BEGIN D.MY C PRGM}). */
+    public static String buildIndicators12CP(
+            boolean minus,
+            boolean undoBar,
+            boolean rpn,
+            boolean alg,
+            boolean parens,
+            boolean fShift,
+            boolean gShift,
+            boolean begin,
+            boolean dmy,
+            boolean cFlag,
+            boolean prgm) {
+        char[] c = {
+            minus ? '1' : '0',
+            undoBar ? '1' : '0',
+            rpn ? '1' : '0',
+            alg ? '1' : '0',
+            parens ? '1' : '0',
+            fShift ? '1' : '0',
+            gShift ? '1' : '0',
+            begin ? '1' : '0',
             dmy ? '1' : '0',
             cFlag ? '1' : '0',
             prgm ? '1' : '0'
@@ -177,6 +219,11 @@ public final class VoyagerDisplay {
 
     public static String formatMemoryStatus(int programSteps, int dataRegisters) {
         return String.format(Locale.US, "P-%02d  r-%02d", programSteps, dataRegisters);
+    }
+
+    /** Formats CC 12C Platinum {@code g MEM} display ({@code P-008 r-20} .. {@code P-399 r-20}). */
+    public static String formatMemoryStatus12CP(int programSteps, int dataRegisters) {
+        return String.format(Locale.US, "P-%03d r-%02d", programSteps, dataRegisters);
     }
 
     /** Formats a 10-digit numeric date result as {@code MM,DD,YYYY W} or {@code DD,MM,YYYY W}. */

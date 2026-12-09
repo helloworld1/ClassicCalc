@@ -15,6 +15,7 @@ import org.liberty.android.classiccalc.engine.ProgramSerializer.Mode;
 import org.liberty.android.classiccalc.engine.ProgramSerializer.ProgramLoadException;
 import org.liberty.android.classiccalc.engine.ProgramSerializer.SaveResult;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
+import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
 
 /**
  * Unit tests for {@link ProgramSerializer} covering CC 15C, CC 12C, and CC 12C Platinum
@@ -56,15 +57,6 @@ public class ProgramSerializerTest {
         String res = "";
         for (int code : keyCodes) {
             res = pressNutKey(emu, code);
-        }
-        return res;
-    }
-
-    private static String press12CPKeys(CalcEngine engine, int... keyCodes) {
-        String res = "";
-        for (int code : keyCodes) {
-            engine.keyPressed(code, (byte) 0);
-            res = engine.keyPressed(code, (byte) 1);
         }
         return res;
     }
@@ -293,13 +285,14 @@ public class ProgramSerializerTest {
 
     @Test
     public void test12cpSaveLoadDotRegistersGtoAndDiskReload() throws Exception {
-        CalcEngine engine = new CalcEngine(null, state12cp.getAbsolutePath());
+        Engine12CP engine = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine.resetCalc();
+        engine.executeCalc();
 
         assertEquals(0, ProgramSerializer.saveFrom12CP(engine).stepCount);
 
         // Store 50 in R1
-        press12CPKeys(engine, 39, 37, 25, 36); // 5 0 STO 1
+        pressNutKeys(engine, 17, 36, 33, 26); // 5 0 STO 1
 
         String prog12cp =
                 "; Mode: 12CP\n"
@@ -314,14 +307,14 @@ public class ProgramSerializerTest {
         assertEquals(6, steps);
         engine.saveCalcData();
 
-        // Verify reloadCalcData picks up the saved program into a pre-existing CalcEngine
-        CalcEngine liveEngine = new CalcEngine(null, null);
+        // Verify restoreCalcData picks up the saved program into a fresh Engine12CP
+        Engine12CP liveEngine = new Engine12CP(state12cp.getAbsolutePath(), null);
         liveEngine.resetCalc();
-        liveEngine.stateFilePath = state12cp.getAbsolutePath();
-        liveEngine.reloadCalcData();
+        liveEngine.executeCalc();
+        liveEngine.restoreCalcData();
 
         // R1 == 50 preserved
-        String raw = press12CPKeys(liveEngine, 29, 36); // RCL 1
+        String raw = pressNutKeys(liveEngine, 34, 26); // RCL 1
         assertEquals(50.0, parseDisplayDouble(raw), 1e-6);
 
         SaveResult saved = ProgramSerializer.saveFrom12CP(liveEngine);
@@ -334,13 +327,13 @@ public class ProgramSerializerTest {
         assertTrue(saved.content.contains("; g x^2"));
 
         // Run on X = 6 -> 6^2 = 36, and R.5 == 6
-        raw = press12CPKeys(liveEngine, 43, 12); // 6 R/S
+        raw = pressNutKeys(liveEngine, 18, 20); // 6 R/S
         assertEquals(36.0, parseDisplayDouble(raw), 1e-6);
-        raw = press12CPKeys(liveEngine, 29, 41, 39); // RCL . 5
+        raw = pressNutKeys(liveEngine, 34, 37, 17); // RCL . 5
         assertEquals(6.0, parseDisplayDouble(raw), 1e-6);
 
         // Also test X = 0 branch -> jumps to step 006 and returns 9
-        raw = press12CPKeys(liveEngine, 37, 12); // 0 R/S
+        raw = pressNutKeys(liveEngine, 36, 20); // 0 R/S
         assertEquals(9.0, parseDisplayDouble(raw), 1e-6);
 
         // Round-trip reload
@@ -355,7 +348,7 @@ public class ProgramSerializerTest {
         assertTrue(regSaved.content.contains("; STO 2"));
         assertTrue(regSaved.content.contains("002- 44 40 2"));
         assertTrue(regSaved.content.contains("; STO + 2"));
-        raw = press12CPKeys(liveEngine, 34, 12); // 7 R/S -> R2 = 7 + 7 = 14
+        raw = pressNutKeys(liveEngine, 6, 20); // 7 R/S -> R2 = 7 + 7 = 14
         assertEquals(14.0, parseDisplayDouble(raw), 1e-6);
     }
 
@@ -414,13 +407,14 @@ public class ProgramSerializerTest {
         assertEquals(77.0, parseDisplayDouble(pressNutKeys(emu15, 34, 28)), 1e-6);
 
         // 12CP: load program, store R3 = 88, then clear via allowEmpty = true
-        CalcEngine engine = new CalcEngine(null, state12cp.getAbsolutePath());
+        Engine12CP engine = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine.resetCalc();
-        press12CPKeys(engine, 38, 38, 25, 44); // 88 STO 3
+        engine.executeCalc();
+        pressNutKeys(engine, 7, 7, 33, 28); // 88 STO 3
         assertEquals(2, ProgramSerializer.loadInto12CP(engine, "001- 36\n002- 40\n"));
         assertEquals(0, ProgramSerializer.loadInto12CP(engine, "; Mode: 12CP\n", true));
         assertEquals(0, ProgramSerializer.saveFrom12CP(engine).stepCount);
-        assertEquals(88.0, parseDisplayDouble(press12CPKeys(engine, 29, 44)), 1e-6);
+        assertEquals(88.0, parseDisplayDouble(pressNutKeys(engine, 34, 28)), 1e-6);
     }
 
     @Test
@@ -443,9 +437,10 @@ public class ProgramSerializerTest {
         pressNutKeys(emu12, 16, 27, 33, 26); // 42 STO 1
         emu12.saveCalcData();
 
-        CalcEngine engine12cp = new CalcEngine(null, state12cp.getAbsolutePath());
+        Engine12CP engine12cp = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine12cp.resetCalc();
-        press12CPKeys(engine12cp, 35, 40, 25, 36); // 42 STO 1
+        engine12cp.executeCalc();
+        pressNutKeys(engine12cp, 16, 27, 33, 26); // 42 STO 1
         engine12cp.saveCalcData();
 
         NutEmulator emu15 =
@@ -497,8 +492,8 @@ public class ProgramSerializerTest {
         emu12.restoreCalcData();
         assertEquals(42.0, parseDisplayDouble(pressNutKeys(emu12, 34, 26)), 1e-6);
 
-        engine12cp.reloadCalcData();
-        assertEquals(42.0, parseDisplayDouble(press12CPKeys(engine12cp, 29, 36)), 1e-6);
+        engine12cp.restoreCalcData();
+        assertEquals(42.0, parseDisplayDouble(pressNutKeys(engine12cp, 34, 26)), 1e-6);
 
         emu15.restoreCalcData();
         assertEquals(42.0, parseDisplayDouble(pressNutKeys(emu15, 34, 26)), 1e-6);
@@ -530,8 +525,9 @@ public class ProgramSerializerTest {
         }
 
         // 1-digit and 2-digit GTO targets load into 12CP (up to 399)
-        CalcEngine engine = new CalcEngine(null, state12cp.getAbsolutePath());
+        Engine12CP engine = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine.resetCalc();
+        engine.executeCalc();
         String gto12cp =
                 "001- 43,35\n"
                 + "002- 43,33,5\n"    // 1-digit target
@@ -539,7 +535,7 @@ public class ProgramSerializerTest {
                 + "004- 43,33,00\n"   // 2-digit 12C-style target
                 + "005- 9\n";
         assertEquals(5, ProgramSerializer.loadInto12CP(engine, gto12cp));
-        assertEquals(9.0, parseDisplayDouble(press12CPKeys(engine, 37, 12)), 1e-6); // 0 R/S -> 9
+        assertEquals(9.0, parseDisplayDouble(pressNutKeys(engine, 36, 20)), 1e-6); // 0 R/S -> 9
 
         try {
             ProgramSerializer.loadInto12CP(engine, "001- 43,33,400\n");

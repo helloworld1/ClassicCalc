@@ -294,6 +294,10 @@ public final class VoyagerBcd {
         return ONE.div(this);
     }
 
+    public VoyagerBcd square() {
+        return mul(this);
+    }
+
     public VoyagerBcd sqrt() {
         if (negative) {
             throw new CalcErrorException(0);

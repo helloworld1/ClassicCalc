@@ -5,11 +5,12 @@ import java.math.RoundingMode;
 import org.liberty.android.classiccalc.engine.voyager.CalcErrorException;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
 
 /**
  * Pure-Java financial, cash-flow ({@code NPV/IRR}), bond ({@code PRICE/YTM}), amortization,
- * depreciation ({@code SL/SOYD/DB}), and actual/30-360 Gregorian calendar algorithms matching the
- * original 1981 CC 12C.
+ * depreciation ({@code SL/SOYD/DB}), and actual/30-360 Gregorian calendar algorithms shared across
+ * CC 12C and CC 12C Platinum.
  */
 public final class Financial12C {
 
@@ -19,6 +20,31 @@ public final class Financial12C {
     private static final long MAX_EPOCH_DAY = toEpochDay(4046, 11, 25);
 
     private Financial12C() {}
+
+    /** Applies {@code STO +, -, *, /} arithmetic between {@code current} register value and {@code operand}. */
+    public static VoyagerBcd applyRegisterArithmetic(VoyagerBcd current, int op, VoyagerBcd operand) {
+        VoyagerBcd.Result res;
+        switch (op) {
+            case 0:
+                res = current.addWithOverflow(operand);
+                break;
+            case 1:
+                res = current.subWithOverflow(operand);
+                break;
+            case 2:
+                res = current.mulWithOverflow(operand);
+                break;
+            case 3:
+                res = current.divWithOverflow(operand);
+                break;
+            default:
+                return current;
+        }
+        if (res.overflowed) {
+            throw new CalcErrorException(1);
+        }
+        return res.value;
+    }
 
     // -------------------------------------------------------------------------
     // Time Value of Money (n, i, PV, PMT, FV) & Simple Interest / Amortization
@@ -63,40 +89,46 @@ public final class Financial12C {
                 .add(fv.multiply(powNegN, VoyagerBcd.MC_24), VoyagerBcd.MC_24);
     }
 
-    public static void solveTvm(State12C s, int target0To4) {
-        BigDecimal n = s.tvmN.toBigDecimal();
-        BigDecimal r = s.tvmI.toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
-        BigDecimal pv = s.tvmPv.toBigDecimal();
-        BigDecimal pmt = s.tvmPmt.toBigDecimal();
-        BigDecimal fv = s.tvmFv.toBigDecimal();
-        boolean beg = s.beginMode;
-        boolean cFlag = s.compoundOddPeriodC;
+    public static void solveTvm(FinancialState12C s, int target0To4) {
+        VoyagerStack stack = s.getStack();
+        BigDecimal n = s.getTvmN().toBigDecimal();
+        BigDecimal r = s.getTvmI().toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
+        BigDecimal pv = s.getTvmPv().toBigDecimal();
+        BigDecimal pmt = s.getTvmPmt().toBigDecimal();
+        BigDecimal fv = s.getTvmFv().toBigDecimal();
+        boolean beg = s.isBeginMode();
+        boolean cFlag = s.isCompoundOddPeriodC();
 
         switch (target0To4) {
             case 0: // solve n
-                s.tvmN = solveTvmN(r, pv, pmt, fv, beg);
-                s.stack.push(s.tvmN);
+                VoyagerBcd solvedN = solveTvmN(r, pv, pmt, fv, beg);
+                s.setTvmN(solvedN);
+                stack.push(solvedN);
                 break;
             case 1: // solve i
-                s.tvmI = solveTvmI(n, pv, pmt, fv, beg, cFlag);
-                s.stack.push(s.tvmI);
+                VoyagerBcd solvedI = solveTvmI(n, pv, pmt, fv, beg, cFlag);
+                s.setTvmI(solvedI);
+                stack.push(solvedI);
                 break;
             case 2: // solve PV
-                s.tvmPv = solveTvmLinear(0, n, r, pv, pmt, fv, beg, cFlag);
-                s.stack.push(s.tvmPv);
+                VoyagerBcd solvedPv = solveTvmLinear(0, n, r, pv, pmt, fv, beg, cFlag);
+                s.setTvmPv(solvedPv);
+                stack.push(solvedPv);
                 break;
             case 3: // solve PMT
-                s.tvmPmt = solveTvmLinear(1, n, r, pv, pmt, fv, beg, cFlag);
-                s.stack.push(s.tvmPmt);
+                VoyagerBcd solvedPmt = solveTvmLinear(1, n, r, pv, pmt, fv, beg, cFlag);
+                s.setTvmPmt(solvedPmt);
+                stack.push(solvedPmt);
                 break;
             case 4: // solve FV
-                s.tvmFv = solveTvmLinear(2, n, r, pv, pmt, fv, beg, cFlag);
-                s.stack.push(s.tvmFv);
+                VoyagerBcd solvedFv = solveTvmLinear(2, n, r, pv, pmt, fv, beg, cFlag);
+                s.setTvmFv(solvedFv);
+                stack.push(solvedFv);
                 break;
             default:
                 break;
         }
-        s.tvmSolveReady = true;
+        s.setTvmSolveReady(true);
     }
 
     private static VoyagerBcd solveTvmLinear(
@@ -362,10 +394,11 @@ public final class Financial12C {
     }
 
     /** Computes simple 360-day (`X`) and 365-day (`Z`) interest via {@code f INT}. */
-    public static void computeSimpleInterest(State12C s) {
-        BigDecimal n = s.tvmN.toBigDecimal();
-        BigDecimal iPct = s.tvmI.toBigDecimal();
-        BigDecimal negPv = s.tvmPv.negate().toBigDecimal();
+    public static void computeSimpleInterest(FinancialState12C s) {
+        VoyagerStack stack = s.getStack();
+        BigDecimal n = s.getTvmN().toBigDecimal();
+        BigDecimal iPct = s.getTvmI().toBigDecimal();
+        BigDecimal negPv = s.getTvmPv().negate().toBigDecimal();
 
         BigDecimal baseInt = negPv.multiply(iPct, VoyagerBcd.MC_24)
                 .divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24)
@@ -377,22 +410,25 @@ public final class Financial12C {
                 baseInt.divide(BigDecimal.valueOf(365L), VoyagerBcd.MC_24));
         VoyagerBcd yNegPv = VoyagerBcd.fromBigDecimal(negPv);
 
-        s.stack.push(int365);
-        s.stack.push(yNegPv);
-        s.stack.push(int360);
+        stack.push(int365);
+        stack.push(yNegPv);
+        stack.push(int360);
     }
 
     /** Executes {@code f AMORT} for {@code k = X} periods using display-rounded currency amounts. */
-    public static void amortize(State12C s) {
-        if (!s.stack.x.isInteger() || s.stack.x.compareTo(VoyagerBcd.ONE) < 0 || s.stack.x.exponent >= 5) {
+    public static void amortize(FinancialState12C s) {
+        VoyagerStack stack = s.getStack();
+        if (!stack.x.isInteger() || stack.x.compareTo(VoyagerBcd.ONE) < 0 || stack.x.exponent >= 5) {
             throw new CalcErrorException(5);
         }
-        int periods = s.stack.x.toBigDecimal().intValue();
-        int nStart = s.tvmN.isZero() ? 0 : s.tvmN.toBigDecimal().intValue();
-        BigDecimal r = s.tvmI.toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
+        int periods = stack.x.toBigDecimal().intValue();
+        int nStart = s.getTvmN().isZero() ? 0 : s.getTvmN().toBigDecimal().intValue();
+        BigDecimal r = s.getTvmI().toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
+        boolean sciMode = s.isSciMode();
+        int fixDigits = s.getFixDigits();
 
-        VoyagerBcd pvRounded = s.tvmPv.roundToDisplay(s.sciMode, s.fixDigits, true);
-        VoyagerBcd pmtRounded = s.tvmPmt.roundToDisplay(s.sciMode, s.fixDigits, true);
+        VoyagerBcd pvRounded = s.getTvmPv().roundToDisplay(sciMode, fixDigits, true);
+        VoyagerBcd pmtRounded = s.getTvmPmt().roundToDisplay(sciMode, fixDigits, true);
         BigDecimal bal = pvRounded.toBigDecimal();
         BigDecimal pmt = pmtRounded.toBigDecimal();
 
@@ -401,12 +437,12 @@ public final class Financial12C {
 
         for (int p = 1; p <= periods; p++) {
             BigDecimal periodInt;
-            if (s.beginMode && nStart == 0 && p == 1) {
+            if (s.isBeginMode() && nStart == 0 && p == 1) {
                 periodInt = BigDecimal.ZERO;
             } else {
                 VoyagerBcd rawInt = VoyagerBcd.fromBigDecimal(
                         bal.negate().multiply(r, VoyagerBcd.MC_24));
-                periodInt = rawInt.roundToDisplay(s.sciMode, s.fixDigits, true).toBigDecimal();
+                periodInt = rawInt.roundToDisplay(sciMode, fixDigits, true).toBigDecimal();
             }
             BigDecimal periodPrin = pmt.subtract(periodInt, VoyagerBcd.MC_24);
             bal = bal.add(periodPrin, VoyagerBcd.MC_24);
@@ -414,104 +450,108 @@ public final class Financial12C {
             sumPrin = sumPrin.add(periodPrin, VoyagerBcd.MC_24);
         }
 
-        VoyagerBcd oldX = s.stack.x;
-        s.tvmPv = VoyagerBcd.fromBigDecimal(bal);
-        s.tvmN = s.tvmN.add(oldX);
-        s.tvmSolveReady = true;
+        VoyagerBcd oldX = stack.x;
+        s.setTvmPv(VoyagerBcd.fromBigDecimal(bal));
+        s.setTvmN(s.getTvmN().add(oldX));
+        s.setTvmSolveReady(true);
 
-        s.stack.t = s.stack.y;
-        s.stack.z = oldX;
-        s.stack.y = VoyagerBcd.fromBigDecimal(sumPrin);
-        s.stack.x = VoyagerBcd.fromBigDecimal(sumInt);
-        s.stack.stackLiftEnabled = true;
+        stack.t = stack.y;
+        stack.z = oldX;
+        stack.y = VoyagerBcd.fromBigDecimal(sumPrin);
+        stack.x = VoyagerBcd.fromBigDecimal(sumInt);
+        stack.stackLiftEnabled = true;
     }
 
     // -------------------------------------------------------------------------
     // Cash Flows (g CF0, g CFj, g Nj, RCL g CFj/Nj, f NPV, f IRR, RCL g R/S)
     // -------------------------------------------------------------------------
 
-    public static void storeCf0(State12C s) {
-        if (s.getAvailableRegisters() < 1) {
+    public static void storeCf0(FinancialState12C s) {
+        if (!s.canStoreCashFlow(0)) {
             throw new CalcErrorException(6);
         }
-        s.regs[0] = s.stack.x;
-        s.tvmN = VoyagerBcd.ZERO;
-        s.nj[0] = 1;
-        s.stack.stackLiftEnabled = true;
+        VoyagerStack stack = s.getStack();
+        s.setCashFlow(0, stack.x);
+        s.setTvmN(VoyagerBcd.ZERO);
+        s.setNj(0, 1);
+        stack.stackLiftEnabled = true;
     }
 
-    public static void storeCfj(State12C s) {
-        if (!s.tvmN.isInteger() || s.tvmN.negative || s.tvmN.exponent >= 3) {
+    public static void storeCfj(FinancialState12C s) {
+        VoyagerBcd n = s.getTvmN();
+        if (!n.isInteger() || n.negative || n.exponent >= 3) {
             throw new CalcErrorException(6);
         }
-        int nextJ = s.tvmN.toBigDecimal().intValue() + 1;
-        if (nextJ > 20) {
+        int nextJ = n.toBigDecimal().intValue() + 1;
+        if (!s.canStoreCashFlow(nextJ)) {
             throw new CalcErrorException(6);
         }
-        if (nextJ < 20 && nextJ >= s.getAvailableRegisters()) {
-            throw new CalcErrorException(6);
-        }
-        setCashFlow(s, nextJ, s.stack.x);
-        s.nj[nextJ] = 1;
-        s.tvmN = VoyagerBcd.fromLong(nextJ);
-        s.stack.stackLiftEnabled = true;
+        VoyagerStack stack = s.getStack();
+        s.setCashFlow(nextJ, stack.x);
+        s.setNj(nextJ, 1);
+        s.setTvmN(VoyagerBcd.fromLong(nextJ));
+        stack.stackLiftEnabled = true;
     }
 
-    public static void storeNj(State12C s) {
-        if (!s.tvmN.isInteger() || s.tvmN.negative || s.tvmN.exponent >= 3) {
+    public static void storeNj(FinancialState12C s) {
+        VoyagerBcd n = s.getTvmN();
+        if (!n.isInteger() || n.negative || n.exponent >= 3) {
             throw new CalcErrorException(6);
         }
-        int j = s.tvmN.toBigDecimal().intValue();
-        if (j > 20) {
+        int j = n.toBigDecimal().intValue();
+        if (j < 0 || j > s.getMaxCashFlowIndex()) {
             throw new CalcErrorException(6);
         }
-        if (!s.stack.x.isInteger() || s.stack.x.negative || s.stack.x.exponent >= 2) {
+        VoyagerStack stack = s.getStack();
+        if (!stack.x.isInteger() || stack.x.negative || stack.x.exponent >= 2) {
             throw new CalcErrorException(6);
         }
-        int count = s.stack.x.toBigDecimal().intValue();
+        int count = stack.x.toBigDecimal().intValue();
         if (count < 0 || count > 99) {
             throw new CalcErrorException(6);
         }
-        s.nj[j] = count;
-        s.stack.stackLiftEnabled = true;
+        s.setNj(j, count);
+        stack.stackLiftEnabled = true;
     }
 
-    public static void recallCfj(State12C s) {
-        if (!s.tvmN.isInteger() || s.tvmN.negative || s.tvmN.exponent >= 3) {
+    public static void recallCfj(FinancialState12C s) {
+        VoyagerBcd n = s.getTvmN();
+        if (!n.isInteger() || n.negative || n.exponent >= 3) {
             throw new CalcErrorException(6);
         }
-        int j = s.tvmN.toBigDecimal().intValue();
-        if (j > 20 || (j < 20 && j >= s.getAvailableRegisters())) {
+        int j = n.toBigDecimal().intValue();
+        if (!s.canStoreCashFlow(j)) {
             throw new CalcErrorException(6);
         }
-        s.stack.push(getCashFlow(s, j));
+        s.getStack().push(s.getCashFlow(j));
         if (j > 0) {
-            s.tvmN = VoyagerBcd.fromLong(j - 1);
+            s.setTvmN(VoyagerBcd.fromLong(j - 1));
         }
     }
 
-    public static void recallNj(State12C s) {
-        if (!s.tvmN.isInteger() || s.tvmN.negative || s.tvmN.exponent >= 3) {
+    public static void recallNj(FinancialState12C s) {
+        VoyagerBcd n = s.getTvmN();
+        if (!n.isInteger() || n.negative || n.exponent >= 3) {
             throw new CalcErrorException(6);
         }
-        int j = s.tvmN.toBigDecimal().intValue();
-        if (j > 20) {
+        int j = n.toBigDecimal().intValue();
+        if (j < 0 || j > s.getMaxCashFlowIndex()) {
             throw new CalcErrorException(6);
         }
-        s.stack.push(VoyagerBcd.fromLong(s.nj[j]));
+        s.getStack().push(VoyagerBcd.fromLong(s.getNj(j)));
     }
 
-    public static void solveNpv(State12C s) {
+    public static void solveNpv(FinancialState12C s) {
         int count = validateCashFlowCount(s);
-        BigDecimal r = s.tvmI.toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
+        BigDecimal r = s.getTvmI().toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
         if (r.compareTo(BigDecimal.ONE.negate()) <= 0) {
             throw new CalcErrorException(5);
         }
         BigDecimal npv = evalNpv(s, count, r);
-        s.stack.push(VoyagerBcd.fromBigDecimal(npv));
+        s.getStack().push(VoyagerBcd.fromBigDecimal(npv));
     }
 
-    public static void solveIrr(State12C s, boolean useCustomGuess) {
+    public static void solveIrr(FinancialState12C s, boolean useCustomGuess) {
         int count = validateCashFlowCount(s);
         boolean hasPos = false;
         boolean hasNeg = false;
@@ -522,11 +562,11 @@ public final class Financial12C {
         int prevCumSign = 0;
 
         for (int j = 0; j <= count; j++) {
-            int rep = s.nj[j];
+            int rep = s.getNj(j);
             if (rep == 0) {
                 continue;
             }
-            BigDecimal cf = getCashFlow(s, j).toBigDecimal();
+            BigDecimal cf = s.getCashFlow(j).toBigDecimal();
             int sg = cf.signum();
             if (sg > 0) hasPos = true;
             if (sg < 0) hasNeg = true;
@@ -559,7 +599,7 @@ public final class Financial12C {
         BigDecimal v;
         if (useCustomGuess) {
             BigDecimal onePlusR = BigDecimal.ONE.add(
-                    s.stack.x.toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24),
+                    s.getStack().x.toBigDecimal().divide(BigDecimal.valueOf(100L), VoyagerBcd.MC_24),
                     VoyagerBcd.MC_24);
             if (onePlusR.signum() <= 0) {
                 throw new CalcErrorException(3);
@@ -576,8 +616,8 @@ public final class Financial12C {
             BigDecimal p = BigDecimal.ZERO;
             BigDecimal dp = BigDecimal.ZERO;
             for (int j = count; j >= 0; j--) {
-                BigDecimal cf = getCashFlow(s, j).toBigDecimal();
-                int rep = s.nj[j];
+                BigDecimal cf = s.getCashFlow(j).toBigDecimal();
+                int rep = s.getNj(j);
                 for (int k = 0; k < rep; k++) {
                     dp = dp.multiply(v, VoyagerBcd.MC_24).add(p, VoyagerBcd.MC_24);
                     p = p.multiply(v, VoyagerBcd.MC_24).add(cf, VoyagerBcd.MC_24);
@@ -612,18 +652,18 @@ public final class Financial12C {
                 .subtract(BigDecimal.ONE, VoyagerBcd.MC_24)
                 .multiply(BigDecimal.valueOf(100L), VoyagerBcd.MC_24);
         VoyagerBcd irrPct = VoyagerBcd.fromBigDecimal(irrBd);
-        s.tvmI = irrPct;
-        s.stack.push(irrPct);
+        s.setTvmI(irrPct);
+        s.getStack().push(irrPct);
     }
 
-    private static BigDecimal evalNpv(State12C s, int maxJ, BigDecimal r) {
+    private static BigDecimal evalNpv(FinancialState12C s, int maxJ, BigDecimal r) {
         BigDecimal factor = BigDecimal.ONE.add(r, VoyagerBcd.MC_24);
         BigDecimal invFactor = BigDecimal.ONE.divide(factor, VoyagerBcd.MC_24);
         BigDecimal disc = BigDecimal.ONE;
         BigDecimal sum = BigDecimal.ZERO;
         for (int j = 0; j <= maxJ; j++) {
-            BigDecimal cf = getCashFlow(s, j).toBigDecimal();
-            int rep = s.nj[j];
+            BigDecimal cf = s.getCashFlow(j).toBigDecimal();
+            int rep = s.getNj(j);
             if (j == 0) {
                 if (rep > 0) {
                     sum = sum.add(cf, VoyagerBcd.MC_24);
@@ -638,30 +678,16 @@ public final class Financial12C {
         return sum;
     }
 
-    private static int validateCashFlowCount(State12C s) {
-        if (!s.tvmN.isInteger() || s.tvmN.negative || s.tvmN.exponent >= 3) {
+    private static int validateCashFlowCount(FinancialState12C s) {
+        VoyagerBcd nBcd = s.getTvmN();
+        if (!nBcd.isInteger() || nBcd.negative || nBcd.exponent >= 3) {
             throw new CalcErrorException(6);
         }
-        int n = s.tvmN.toBigDecimal().intValue();
-        if (n > 20 || (n >= s.getAvailableRegisters() && n < 20)) {
-            throw new CalcErrorException(6);
-        }
-        if (n == 20 && s.getAvailableRegisters() < 20) {
+        int n = nBcd.toBigDecimal().intValue();
+        if (!s.canSolveCashFlows(n)) {
             throw new CalcErrorException(6);
         }
         return n;
-    }
-
-    private static VoyagerBcd getCashFlow(State12C s, int j) {
-        return (j == 20) ? s.tvmFv : s.regs[j];
-    }
-
-    private static void setCashFlow(State12C s, int j, VoyagerBcd val) {
-        if (j == 20) {
-            s.tvmFv = val;
-        } else {
-            s.regs[j] = val;
-        }
     }
 
     // -------------------------------------------------------------------------
@@ -684,9 +710,11 @@ public final class Financial12C {
         }
     }
 
-    private static BondSchedule buildBondSchedule(State12C s) {
-        int[] buy = parseDate(s.stack.y, s.dmyMode, 8);
-        int[] mat = parseDate(s.stack.x, s.dmyMode, 8);
+    private static BondSchedule buildBondSchedule(FinancialState12C s) {
+        VoyagerStack stack = s.getStack();
+        boolean dmy = s.isDmyMode();
+        int[] buy = parseDate(stack.y, dmy, 8);
+        int[] mat = parseDate(stack.x, dmy, 8);
         long buyEpoch = toEpochDay(buy[0], buy[1], buy[2]);
         long matEpoch = toEpochDay(mat[0], mat[1], mat[2]);
         if (buyEpoch >= matEpoch) {
@@ -720,27 +748,28 @@ public final class Financial12C {
         BigDecimal e = BigDecimal.valueOf(nextEpoch - prevEpoch);
         BigDecimal dsc = BigDecimal.valueOf(nextEpoch - buyEpoch);
         BigDecimal a = BigDecimal.valueOf(buyEpoch - prevEpoch);
-        BigDecimal annualCpn = s.tvmPmt.toBigDecimal();
+        BigDecimal annualCpn = s.getTvmPmt().toBigDecimal();
         BigDecimal semiCpn = annualCpn.divide(BigDecimal.valueOf(2L), VoyagerBcd.MC_24);
         BigDecimal accrued = semiCpn.multiply(a, VoyagerBcd.MC_24).divide(e, VoyagerBcd.MC_24);
         return new BondSchedule(k, dsc, e, accrued, semiCpn);
     }
 
-    public static void bondPrice(State12C s) {
+    public static void bondPrice(FinancialState12C s) {
         BondSchedule b = buildBondSchedule(s);
-        BigDecimal yPct = s.tvmI.toBigDecimal();
+        BigDecimal yPct = s.getTvmI().toBigDecimal();
         if (yPct.compareTo(BigDecimal.valueOf(-200L)) <= 0) {
             throw new CalcErrorException(8);
         }
-        BigDecimal price = evalBondCleanPrice(b, yPct);
-        s.tvmPv = VoyagerBcd.fromBigDecimal(price);
-        s.stack.push(VoyagerBcd.fromBigDecimal(b.accrued));
-        s.stack.push(s.tvmPv);
+        VoyagerBcd price = VoyagerBcd.fromBigDecimal(evalBondCleanPrice(b, yPct));
+        s.setTvmPv(price);
+        VoyagerStack stack = s.getStack();
+        stack.push(VoyagerBcd.fromBigDecimal(b.accrued));
+        stack.push(price);
     }
 
-    public static void bondYtm(State12C s) {
+    public static void bondYtm(FinancialState12C s) {
         BondSchedule b = buildBondSchedule(s);
-        BigDecimal targetPrice = s.tvmPv.toBigDecimal();
+        BigDecimal targetPrice = s.getTvmPv().toBigDecimal();
         if (targetPrice.signum() <= 0) {
             throw new CalcErrorException(8);
         }
@@ -774,8 +803,9 @@ public final class Financial12C {
                 break;
             }
         }
-        s.tvmI = VoyagerBcd.fromBigDecimal(y1);
-        s.stack.push(s.tvmI);
+        VoyagerBcd ytm = VoyagerBcd.fromBigDecimal(y1);
+        s.setTvmI(ytm);
+        s.getStack().push(ytm);
     }
 
     private static BigDecimal evalBondCleanPrice(BondSchedule b, BigDecimal yPct) {
@@ -812,15 +842,16 @@ public final class Financial12C {
     // Depreciation (f SL, f SOYD, f DB)
     // -------------------------------------------------------------------------
 
-    public static void depreciation(State12C s, int method0Sl1Soyd2Db) {
-        if (!s.stack.x.isInteger() || s.stack.x.compareTo(VoyagerBcd.ONE) < 0
-                || s.tvmN.compareTo(VoyagerBcd.ZERO) <= 0) {
+    public static void depreciation(FinancialState12C s, int method0Sl1Soyd2Db) {
+        VoyagerStack stack = s.getStack();
+        if (!stack.x.isInteger() || stack.x.compareTo(VoyagerBcd.ONE) < 0
+                || s.getTvmN().compareTo(VoyagerBcd.ZERO) <= 0) {
             throw new CalcErrorException(5);
         }
-        int year = s.stack.x.toBigDecimal().intValue();
-        BigDecimal cost = s.tvmPv.toBigDecimal();
-        BigDecimal salvage = s.tvmFv.toBigDecimal();
-        BigDecimal life = s.tvmN.toBigDecimal();
+        int year = stack.x.toBigDecimal().intValue();
+        BigDecimal cost = s.getTvmPv().toBigDecimal();
+        BigDecimal salvage = s.getTvmFv().toBigDecimal();
+        BigDecimal life = s.getTvmN().toBigDecimal();
         BigDecimal deprTotal = cost.subtract(salvage, VoyagerBcd.MC_24);
         if (deprTotal.signum() < 0) {
             throw new CalcErrorException(5);
@@ -831,7 +862,7 @@ public final class Financial12C {
 
         int maxWholeYear = (int) Math.ceil(life.doubleValue());
         if (year <= maxWholeYear + 1) {
-            BigDecimal dbFactor = s.tvmI.toBigDecimal()
+            BigDecimal dbFactor = s.getTvmI().toBigDecimal()
                     .divide(life.multiply(BigDecimal.valueOf(100L), VoyagerBcd.MC_24), VoyagerBcd.MC_24);
             BigDecimal fullYears = life.setScale(0, RoundingMode.DOWN);
             BigDecimal soy = fullYears.multiply(fullYears.add(BigDecimal.ONE), VoyagerBcd.MC_24)
@@ -871,24 +902,26 @@ public final class Financial12C {
             }
         }
 
-        VoyagerBcd oldX = s.stack.x;
-        s.stack.t = s.stack.y;
-        s.stack.z = oldX;
-        s.stack.y = VoyagerBcd.fromBigDecimal(remaining);
-        s.stack.x = VoyagerBcd.fromBigDecimal(yearDepr);
-        s.stack.stackLiftEnabled = true;
+        VoyagerBcd oldX = stack.x;
+        stack.t = stack.y;
+        stack.z = oldX;
+        stack.y = VoyagerBcd.fromBigDecimal(remaining);
+        stack.x = VoyagerBcd.fromBigDecimal(yearDepr);
+        stack.stackLiftEnabled = true;
     }
 
     // -------------------------------------------------------------------------
     // Gregorian Calendar (g DATE, g ΔDYS)
     // -------------------------------------------------------------------------
 
-    public static void addDaysToDate(State12C s) {
-        int[] base = parseDate(s.stack.y, s.dmyMode, 8);
-        if (!s.stack.x.isInteger() || s.stack.x.exponent >= 7) {
+    public static void addDaysToDate(FinancialState12C s) {
+        VoyagerStack stack = s.getStack();
+        boolean dmy = s.isDmyMode();
+        int[] base = parseDate(stack.y, dmy, 8);
+        if (!stack.x.isInteger() || stack.x.exponent >= 7) {
             throw new CalcErrorException(8);
         }
-        long deltaDays = s.stack.x.toBigDecimal().longValue();
+        long deltaDays = stack.x.toBigDecimal().longValue();
         long targetEpoch = toEpochDay(base[0], base[1], base[2]) + deltaDays;
         if (targetEpoch < MIN_EPOCH_DAY || targetEpoch > MAX_EPOCH_DAY) {
             throw new CalcErrorException(8);
@@ -897,35 +930,37 @@ public final class Financial12C {
         int year = res[0];
         int month = res[1];
         int day = res[2];
-        int first = s.dmyMode ? day : month;
-        int second = s.dmyMode ? month : day;
+        int first = dmy ? day : month;
+        int second = dmy ? month : day;
 
         String numStr = String.format(java.util.Locale.US, "%d.%02d%04d", first, second, year);
         VoyagerBcd resultBcd = VoyagerBcd.parse(numStr);
         int dow = (int) (Math.floorMod(targetEpoch + 3L, 7L) + 1L); // 1 = Mon .. 7 = Sun
 
-        s.stack.lstX = s.stack.x;
-        s.stack.x = resultBcd;
-        s.stack.y = s.stack.z;
-        s.stack.z = s.stack.t;
-        s.stack.stackLiftEnabled = true;
-        s.dateDisplayOverride = VoyagerDisplay.formatDateDisplay(
-                first, second, year, dow, s.commaDecimal);
+        stack.lstX = stack.x;
+        stack.x = resultBcd;
+        stack.y = stack.z;
+        stack.z = stack.t;
+        stack.stackLiftEnabled = true;
+        s.setDateDisplayOverride(VoyagerDisplay.formatDateDisplay(
+                first, second, year, dow, s.isCommaDecimal()));
     }
 
-    public static void deltaDays(State12C s) {
-        int[] d1 = parseDate(s.stack.y, s.dmyMode, 8);
-        int[] d2 = parseDate(s.stack.x, s.dmyMode, 8);
+    public static void deltaDays(FinancialState12C s) {
+        VoyagerStack stack = s.getStack();
+        boolean dmy = s.isDmyMode();
+        int[] d1 = parseDate(stack.y, dmy, 8);
+        int[] d2 = parseDate(stack.x, dmy, 8);
 
         long actual = toEpochDay(d2[0], d2[1], d2[2]) - toEpochDay(d1[0], d1[1], d1[2]);
         int day1 = d1[2] == 31 ? 30 : d1[2];
         int day2 = (d2[2] == 31 && day1 == 30) ? 30 : d2[2];
         long d360 = 360L * (d2[0] - d1[0]) + 30L * (d2[1] - d1[1]) + (day2 - day1);
 
-        s.stack.lstX = s.stack.x;
-        s.stack.y = VoyagerBcd.fromLong(d360);
-        s.stack.x = VoyagerBcd.fromLong(actual);
-        s.stack.stackLiftEnabled = true;
+        stack.lstX = stack.x;
+        stack.y = VoyagerBcd.fromLong(d360);
+        stack.x = VoyagerBcd.fromLong(actual);
+        stack.stackLiftEnabled = true;
     }
 
     public static int[] parseDate(VoyagerBcd dateBcd, boolean dmyMode, int errCode) {

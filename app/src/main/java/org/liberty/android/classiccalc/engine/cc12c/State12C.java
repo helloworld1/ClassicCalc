@@ -3,22 +3,22 @@ package org.liberty.android.classiccalc.engine.cc12c;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import java.util.zip.CRC32;
 import org.liberty.android.classiccalc.engine.voyager.NutBcdDecoder;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerNumberEntry;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerStateCodec;
 
 /**
  * Complete persistent and transient state of the pure-Java CC 12C engine, including the shared
  * 20-register / 99-step dynamic memory pool and lossless importer for legacy 2,048-byte
  * {@code calc} state files.
  */
-public final class State12C {
+public final class State12C implements FinancialState12C {
 
-    public static final int MAGIC_VYGR = 0x56594752; // "VYGR"
-    public static final int MODEL_12C = 12;
+    public static final int MAGIC_VYGR = VoyagerStateCodec.MAGIC_VYGR;
+    public static final int MODEL_12C = VoyagerStateCodec.MODEL_12C;
     public static final int FORMAT_VERSION = 1;
     public static final int MAX_REGS = 20;
     public static final int BASELINE_STEPS = 8;
@@ -111,12 +111,148 @@ public final class State12C {
         dateDisplayOverride = null;
     }
 
+    @Override
+    public VoyagerStack getStack() {
+        return stack;
+    }
+
+    @Override
+    public VoyagerBcd getTvmN() {
+        return tvmN;
+    }
+
+    @Override
+    public void setTvmN(VoyagerBcd val) {
+        tvmN = val;
+    }
+
+    @Override
+    public VoyagerBcd getTvmI() {
+        return tvmI;
+    }
+
+    @Override
+    public void setTvmI(VoyagerBcd val) {
+        tvmI = val;
+    }
+
+    @Override
+    public VoyagerBcd getTvmPv() {
+        return tvmPv;
+    }
+
+    @Override
+    public void setTvmPv(VoyagerBcd val) {
+        tvmPv = val;
+    }
+
+    @Override
+    public VoyagerBcd getTvmPmt() {
+        return tvmPmt;
+    }
+
+    @Override
+    public void setTvmPmt(VoyagerBcd val) {
+        tvmPmt = val;
+    }
+
+    @Override
+    public VoyagerBcd getTvmFv() {
+        return tvmFv;
+    }
+
+    @Override
+    public void setTvmFv(VoyagerBcd val) {
+        tvmFv = val;
+    }
+
+    @Override
+    public boolean isBeginMode() {
+        return beginMode;
+    }
+
+    @Override
+    public boolean isDmyMode() {
+        return dmyMode;
+    }
+
+    @Override
+    public boolean isCompoundOddPeriodC() {
+        return compoundOddPeriodC;
+    }
+
+    @Override
+    public boolean isCommaDecimal() {
+        return commaDecimal;
+    }
+
+    @Override
+    public boolean isSciMode() {
+        return sciMode;
+    }
+
+    @Override
+    public int getFixDigits() {
+        return fixDigits;
+    }
+
+    @Override
+    public void setTvmSolveReady(boolean ready) {
+        tvmSolveReady = ready;
+    }
+
+    @Override
+    public void setDateDisplayOverride(String displayOverride) {
+        dateDisplayOverride = displayOverride;
+    }
+
     public int getAllocatedSteps() {
         return BASELINE_STEPS + 7 * convertedRegs;
     }
 
+    @Override
     public int getAvailableRegisters() {
         return MAX_REGS - convertedRegs;
+    }
+
+    @Override
+    public int getMaxCashFlowIndex() {
+        return MAX_REGS;
+    }
+
+    @Override
+    public boolean canStoreCashFlow(int j) {
+        return j >= 0 && j <= MAX_REGS && (j == MAX_REGS || j < getAvailableRegisters());
+    }
+
+    @Override
+    public boolean canSolveCashFlows(int n) {
+        int avail = getAvailableRegisters();
+        return n >= 0 && n <= MAX_REGS && (n == MAX_REGS ? avail == MAX_REGS : n < avail);
+    }
+
+    @Override
+    public VoyagerBcd getCashFlow(int j) {
+        return (j == MAX_REGS) ? tvmFv : regs[j];
+    }
+
+    @Override
+    public void setCashFlow(int j, VoyagerBcd val) {
+        if (j == MAX_REGS) {
+            tvmFv = val;
+        } else {
+            regs[j] = val;
+        }
+    }
+
+    @Override
+    public int getNj(int j) {
+        return nj[j];
+    }
+
+    @Override
+    public void setNj(int j, int count) {
+        nj[j] = count;
     }
 
     public void clearProgramMemory() {
@@ -194,20 +330,20 @@ public final class State12C {
 
     public byte[] exportBytes() {
         ByteBuffer payload = ByteBuffer.allocate(2048).order(ByteOrder.LITTLE_ENDIAN);
-        writeBcd(payload, stack.x);
-        writeBcd(payload, stack.y);
-        writeBcd(payload, stack.z);
-        writeBcd(payload, stack.t);
-        writeBcd(payload, stack.lstX);
+        VoyagerStateCodec.writeBcd(payload, stack.x);
+        VoyagerStateCodec.writeBcd(payload, stack.y);
+        VoyagerStateCodec.writeBcd(payload, stack.z);
+        VoyagerStateCodec.writeBcd(payload, stack.t);
+        VoyagerStateCodec.writeBcd(payload, stack.lstX);
 
-        writeBcd(payload, tvmN);
-        writeBcd(payload, tvmI);
-        writeBcd(payload, tvmPv);
-        writeBcd(payload, tvmPmt);
-        writeBcd(payload, tvmFv);
+        VoyagerStateCodec.writeBcd(payload, tvmN);
+        VoyagerStateCodec.writeBcd(payload, tvmI);
+        VoyagerStateCodec.writeBcd(payload, tvmPv);
+        VoyagerStateCodec.writeBcd(payload, tvmPmt);
+        VoyagerStateCodec.writeBcd(payload, tvmFv);
 
         for (int i = 0; i < MAX_REGS; i++) {
-            writeBcd(payload, regs[i]);
+            VoyagerStateCodec.writeBcd(payload, regs[i]);
         }
         for (int i = 0; i < 21; i++) {
             payload.put((byte) nj[i]);
@@ -230,31 +366,16 @@ public final class State12C {
         payload.put((byte) fixDigits);
         payload.putInt(flags);
 
-        int payloadLen = payload.position();
-        byte[] payloadBytes = Arrays.copyOf(payload.array(), payloadLen);
-
-        CRC32 crc = new CRC32();
-        crc.update(payloadBytes);
-
-        ByteBuffer out = ByteBuffer.allocate(16 + payloadLen + 8).order(ByteOrder.LITTLE_ENDIAN);
-        out.putInt(MAGIC_VYGR);
-        out.putInt(MODEL_12C);
-        out.putInt(FORMAT_VERSION);
-        out.putInt(payloadLen);
-        out.put(payloadBytes);
-        out.putLong(crc.getValue());
-        return out.array();
+        byte[] payloadBytes = Arrays.copyOf(payload.array(), payload.position());
+        return VoyagerStateCodec.encode(MODEL_12C, FORMAT_VERSION, payloadBytes);
     }
 
     public boolean importBytes(byte[] data) {
         if (data == null) {
             return false;
         }
-        if (data.length >= 24) {
-            ByteBuffer header = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-            if (header.getInt(0) == MAGIC_VYGR) {
-                return importVygrBytes(data);
-            }
+        if (VoyagerStateCodec.isVygrState(data)) {
+            return importVygrBytes(data);
         }
         if (NutBcdDecoder.isLegacyNutState(data)) {
             return importLegacyNutBytes(data);
@@ -263,43 +384,27 @@ public final class State12C {
     }
 
     private boolean importVygrBytes(byte[] data) {
-        ByteBuffer in = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        int magic = in.getInt();
-        int model = in.getInt();
-        int version = in.getInt();
-        int payloadLen = in.getInt();
-        if (magic != MAGIC_VYGR
-                || model != MODEL_12C
-                || version != FORMAT_VERSION
-                || payloadLen <= 0
-                || data.length != 16 + payloadLen + 8) {
-            return false;
-        }
-        byte[] payloadBytes = new byte[payloadLen];
-        in.get(payloadBytes);
-        long expectedCrc = in.getLong();
-        CRC32 crc = new CRC32();
-        crc.update(payloadBytes);
-        if (crc.getValue() != expectedCrc) {
+        byte[] payloadBytes = VoyagerStateCodec.decodePayload(data, MODEL_12C, FORMAT_VERSION);
+        if (payloadBytes == null) {
             return false;
         }
 
         reset();
         ByteBuffer p = ByteBuffer.wrap(payloadBytes).order(ByteOrder.LITTLE_ENDIAN);
-        stack.x = readBcd(p);
-        stack.y = readBcd(p);
-        stack.z = readBcd(p);
-        stack.t = readBcd(p);
-        stack.lstX = readBcd(p);
+        stack.x = VoyagerStateCodec.readBcd(p);
+        stack.y = VoyagerStateCodec.readBcd(p);
+        stack.z = VoyagerStateCodec.readBcd(p);
+        stack.t = VoyagerStateCodec.readBcd(p);
+        stack.lstX = VoyagerStateCodec.readBcd(p);
 
-        tvmN = readBcd(p);
-        tvmI = readBcd(p);
-        tvmPv = readBcd(p);
-        tvmPmt = readBcd(p);
-        tvmFv = readBcd(p);
+        tvmN = VoyagerStateCodec.readBcd(p);
+        tvmI = VoyagerStateCodec.readBcd(p);
+        tvmPv = VoyagerStateCodec.readBcd(p);
+        tvmPmt = VoyagerStateCodec.readBcd(p);
+        tvmFv = VoyagerStateCodec.readBcd(p);
 
         for (int i = 0; i < MAX_REGS; i++) {
-            regs[i] = readBcd(p);
+            regs[i] = VoyagerStateCodec.readBcd(p);
         }
         for (int i = 0; i < 21; i++) {
             nj[i] = p.get() & 0xff;
@@ -424,18 +529,5 @@ public final class State12C {
         // s1 bit 1 (0x02) indicates stack lift enabled (Wait: verify exact CLx/ENTER bit!)
         stack.stackLiftEnabled = (s1 & 0x02) == 0;
         return true;
-    }
-
-    private static void writeBcd(ByteBuffer bb, VoyagerBcd v) {
-        bb.put((byte) (v.negative ? 1 : 0));
-        bb.putInt(v.exponent);
-        bb.putLong(v.mantissa10);
-    }
-
-    private static VoyagerBcd readBcd(ByteBuffer bb) {
-        boolean neg = bb.get() != 0;
-        int exp = bb.getInt();
-        long mant = bb.getLong();
-        return VoyagerBcd.ofRaw(neg, mant, exp);
     }
 }

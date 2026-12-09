@@ -5,6 +5,37 @@ package org.liberty.android.classiccalc.engine.voyager;
  */
 public final class VoyagerNumberEntry {
 
+    /** Immutable snapshot of an active entry state for CC 12C Platinum {@code g ↶} UNDO restoration. */
+    public static final class Snapshot {
+        private final boolean active;
+        private final String mantissaDigits;
+        private final int decimalIndex;
+        private final boolean negMantissa;
+        private final boolean eexActive;
+        private final boolean negExp;
+        private final int expTens;
+        private final int expOnes;
+
+        private Snapshot(
+                boolean active,
+                String mantissaDigits,
+                int decimalIndex,
+                boolean negMantissa,
+                boolean eexActive,
+                boolean negExp,
+                int expTens,
+                int expOnes) {
+            this.active = active;
+            this.mantissaDigits = mantissaDigits;
+            this.decimalIndex = decimalIndex;
+            this.negMantissa = negMantissa;
+            this.eexActive = eexActive;
+            this.negExp = negExp;
+            this.expTens = expTens;
+            this.expOnes = expOnes;
+        }
+    }
+
     private boolean active = false;
     private final StringBuilder mantissaDigits = new StringBuilder(10);
     private int decimalIndex = -1; // digit count before decimal point, or -1 if '.' not yet pressed
@@ -126,6 +157,78 @@ public final class VoyagerNumberEntry {
             }
         }
         stack.x = toVoyagerBcd();
+    }
+
+    /**
+     * Handles single-digit {@code g ←} backspace on CC 12C Platinum, returning {@code true} if
+     * deleting the final digit exited number entry to {@code 0}.
+     */
+    public boolean backspace12CP(VoyagerStack stack) {
+        if (!active) {
+            return true;
+        }
+        if (eexActive) {
+            if (expOnes != 0 || expTens != 0 || negExp) {
+                expOnes = expTens;
+                expTens = 0;
+                if (expOnes == 0) {
+                    negExp = false;
+                }
+            } else {
+                eexActive = false;
+            }
+            stack.x = toVoyagerBcd();
+            return false;
+        }
+        if (decimalIndex == mantissaDigits.length()) {
+            decimalIndex = -1;
+            stack.x = toVoyagerBcd();
+            return false;
+        }
+        if (mantissaDigits.length() > 1) {
+            mantissaDigits.setLength(mantissaDigits.length() - 1);
+            if (decimalIndex > mantissaDigits.length()) {
+                decimalIndex = -1;
+            }
+            stack.x = toVoyagerBcd();
+            return false;
+        }
+        cancel();
+        stack.x = VoyagerBcd.ZERO;
+        return true;
+    }
+
+    /** Captures the current entry state for undo restoration. */
+    public Snapshot captureSnapshot() {
+        return new Snapshot(
+                active,
+                mantissaDigits.toString(),
+                decimalIndex,
+                negMantissa,
+                eexActive,
+                negExp,
+                expTens,
+                expOnes);
+    }
+
+    /** Restores a previously captured entry state and updates {@code stack.x} if active. */
+    public void restoreSnapshot(Snapshot snap, VoyagerStack stack) {
+        if (snap == null) {
+            cancel();
+            return;
+        }
+        active = snap.active;
+        mantissaDigits.setLength(0);
+        mantissaDigits.append(snap.mantissaDigits);
+        decimalIndex = snap.decimalIndex;
+        negMantissa = snap.negMantissa;
+        eexActive = snap.eexActive;
+        negExp = snap.negExp;
+        expTens = snap.expTens;
+        expOnes = snap.expOnes;
+        if (active && stack != null) {
+            stack.x = toVoyagerBcd();
+        }
     }
 
     /** Commits active entry into {@code stack.x}, returning {@code true} if entry was active. */

@@ -65,132 +65,6 @@ public class KeypadInput {
         HardwareKeyListener() {
         }
 
-        private int mapHardwareKey12CP(int keyCode) {
-            int mappedKeyIndex = 30;
-            if (keyCode == 29) {
-                mappedKeyIndex = 1;
-            } else if (keyCode == 30) {
-                mappedKeyIndex = 2;
-            } else if (keyCode == 51) {
-                mappedKeyIndex = 4;
-            } else if (keyCode == 53) {
-                mappedKeyIndex = 35;
-            } else if (keyCode == 59) {
-                mappedKeyIndex = 7;
-            } else if (keyCode == 66) {
-                mappedKeyIndex = 22;
-            } else if (keyCode != 67) {
-                switch (keyCode) {
-                    case 7:
-                        mappedKeyIndex = 26;
-                        break;
-                    case 8:
-                        mappedKeyIndex = 25;
-                        break;
-                    case 9:
-                        mappedKeyIndex = 29;
-                        break;
-                    case 10:
-                        mappedKeyIndex = 33;
-                        break;
-                    case 11:
-                        mappedKeyIndex = 24;
-                        break;
-                    case 12:
-                        mappedKeyIndex = 28;
-                        break;
-                    case 13:
-                        mappedKeyIndex = 32;
-                        break;
-                    case 14:
-                        mappedKeyIndex = 23;
-                        break;
-                    case 15:
-                        mappedKeyIndex = 27;
-                        break;
-                    case 16:
-                        mappedKeyIndex = 31;
-                        break;
-                    default:
-                        switch (keyCode) {
-                            case 32:
-                                mappedKeyIndex = 9;
-                                break;
-                            case 33:
-                                mappedKeyIndex = 8;
-                                break;
-                            case 34:
-                                mappedKeyIndex = 13;
-                                break;
-                            case 35:
-                                mappedKeyIndex = 17;
-                                break;
-                            case 36:
-                                mappedKeyIndex = 20;
-                                break;
-                            case 37:
-                                break;
-                            case 38:
-                                mappedKeyIndex = 21;
-                                break;
-                            case 39:
-                                mappedKeyIndex = 15;
-                                break;
-                            case 40:
-                                mappedKeyIndex = 19;
-                                break;
-                            case 41:
-                                mappedKeyIndex = 10;
-                                break;
-                            case 42:
-                                mappedKeyIndex = 6;
-                                break;
-                            case 43:
-                                mappedKeyIndex = 38;
-                                break;
-                            case 44:
-                                mappedKeyIndex = 34;
-                                break;
-                            case 45:
-                                mappedKeyIndex = 0;
-                                break;
-                            case 46:
-                                mappedKeyIndex = 12;
-                                break;
-                            case 47:
-                                mappedKeyIndex = 5;
-                                break;
-                            case 48:
-                                mappedKeyIndex = 16;
-                                break;
-                            case 49:
-                                mappedKeyIndex = 36;
-                                break;
-                            default:
-                                switch (keyCode) {
-                                    case 55:
-                                        mappedKeyIndex = 14;
-                                        break;
-                                    case 56:
-                                        mappedKeyIndex = 30;
-                                        break;
-                                    case 57:
-                                        mappedKeyIndex = 11;
-                                        break;
-                                    default:
-                                        mappedKeyIndex = -1;
-                                        break;
-                                }
-                                break;
-                        }
-                        break;
-                }
-            } else {
-                mappedKeyIndex = 18;
-            }
-            return mappedKeyIndex;
-        }
-
         private int mapHardwareKey12C15C(int keyCode) {
             int mappedKeyIndex = 29;
             if (keyCode == 29) {
@@ -418,9 +292,7 @@ public class KeypadInput {
             KeypadInput keypadInput = KeypadInput.this;
             CalculatorMode mode = keypadInput.calculatorActivity.getCalculatorMode();
             int mappedKeyIndex;
-            if (mode == CalculatorMode.CC_12CP) {
-                mappedKeyIndex = mapHardwareKey12CP(keyCode);
-            } else if (mode == CalculatorMode.CC_16C) {
+            if (mode == CalculatorMode.CC_16C) {
                 mappedKeyIndex = mapHardwareKey16C(keyCode);
             } else {
                 mappedKeyIndex = mapHardwareKey12C15C(keyCode);
@@ -666,10 +538,14 @@ public class KeypadInput {
                     {690, 818},
                     {853, 981}
             };
-            for (int col = 0; col < topCols.length; col++) {
-                for (int row = 0; row < topRows.length; row++) {
-                    this.portraitKeyRects[col * 4 + row] = scaleProportionalRect(
-                            topCols[col][0], topRows[row][0], topCols[col][1], topRows[row][1], refW, refH);
+            int[] topRowBaseKeys = {0, 10, 20, 30};
+            for (int row = 0; row < topRows.length; row++) {
+                int yTop = topRows[row][0];
+                int yBot = topRows[row][1];
+                int baseKey = topRowBaseKeys[row];
+                for (int col = 0; col < topCols.length; col++) {
+                    this.portraitKeyRects[baseKey + col] = scaleProportionalRect(
+                            topCols[col][0], yTop, topCols[col][1], yBot, refW, refH);
                 }
             }
 
@@ -682,60 +558,24 @@ public class KeypadInput {
                     {1389, 1517},
                     {1581, 1709}
             };
-            this.portraitKeyRects[20] = scaleProportionalRect(
-                    bottomCols[0][0], bottomRows[0][0], bottomCols[0][1], bottomRows[0][1], refW, refH);
-            this.portraitKeyRects[21] = scaleProportionalRect(
-                    bottomCols[0][0], bottomRows[1][0], bottomCols[0][1], bottomRows[1][1], refW, refH);
-            this.portraitKeyRects[22] = scaleProportionalRect(
-                    bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
-            for (int col = 1; col < bottomCols.length; col++) {
-                for (int row = 0; row < bottomRows.length; row++) {
-                    int keyIndex = 23 + (col - 1) * 4 + row;
-                    this.portraitKeyRects[keyIndex] = scaleProportionalRect(
-                            bottomCols[col][0], bottomRows[row][0], bottomCols[col][1], bottomRows[row][1], refW, refH);
+            int[] bottomRowBaseKeys = {5, 15, 25, 35};
+            for (int row = 0; row < bottomRows.length; row++) {
+                int yTop = bottomRows[row][0];
+                int yBot = bottomRows[row][1];
+                int baseKey = bottomRowBaseKeys[row];
+                for (int col = 0; col < bottomCols.length; col++) {
+                    int keyIndex = baseKey + col;
+                    if (keyIndex == 25) {
+                        this.portraitKeyRects[25] = scaleProportionalRect(
+                                bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
+                    } else if (keyIndex != 35) {
+                        this.portraitKeyRects[keyIndex] = scaleProportionalRect(
+                                bottomCols[col][0], yTop, bottomCols[col][1], yBot, refW, refH);
+                    }
                 }
             }
         } else {
-            this.landscapeLogoRect = scaleRect(410, 0, 470, 50);
-            this.landscapeKeyRects[0] = scaleRect(22, 86, 59, 121);
-            this.landscapeKeyRects[1] = scaleRect(22, 138, 59, 173);
-            this.landscapeKeyRects[2] = scaleRect(22, 191, 59, 226);
-            this.landscapeKeyRects[3] = scaleRect(22, 243, 59, 278);
-            this.landscapeKeyRects[4] = scaleRect(66, 86, 103, 121);
-            this.landscapeKeyRects[5] = scaleRect(66, 138, 103, 173);
-            this.landscapeKeyRects[6] = scaleRect(66, 191, 103, 226);
-            this.landscapeKeyRects[7] = scaleRect(66, 243, 103, 278);
-            this.landscapeKeyRects[8] = scaleRect(110, 86, 148, 121);
-            this.landscapeKeyRects[9] = scaleRect(110, 138, 148, 173);
-            this.landscapeKeyRects[10] = scaleRect(110, 191, 148, 226);
-            this.landscapeKeyRects[11] = scaleRect(110, 243, 148, 278);
-            this.landscapeKeyRects[12] = scaleRect(155, 86, 192, 121);
-            this.landscapeKeyRects[13] = scaleRect(155, 138, 192, 173);
-            this.landscapeKeyRects[14] = scaleRect(155, 191, 192, 226);
-            this.landscapeKeyRects[15] = scaleRect(155, 243, 192, 278);
-            this.landscapeKeyRects[16] = scaleRect(199, 86, 236, 121);
-            this.landscapeKeyRects[17] = scaleRect(199, 138, 236, 173);
-            this.landscapeKeyRects[18] = scaleRect(199, 191, 236, 226);
-            this.landscapeKeyRects[19] = scaleRect(199, 243, 236, 278);
-            this.landscapeKeyRects[20] = scaleRect(243, 86, 280, 121);
-            this.landscapeKeyRects[21] = scaleRect(243, 138, 280, 173);
-            this.landscapeKeyRects[22] = scaleRect(243, 191, 280, 278);
-            this.landscapeKeyRects[23] = scaleRect(287, 86, 324, 121);
-            this.landscapeKeyRects[24] = scaleRect(287, 138, 324, 173);
-            this.landscapeKeyRects[25] = scaleRect(287, 191, 324, 226);
-            this.landscapeKeyRects[26] = scaleRect(287, 243, 324, 278);
-            this.landscapeKeyRects[27] = scaleRect(331, 86, 368, 121);
-            this.landscapeKeyRects[28] = scaleRect(331, 138, 368, 173);
-            this.landscapeKeyRects[29] = scaleRect(331, 191, 368, 226);
-            this.landscapeKeyRects[30] = scaleRect(331, 243, 368, 278);
-            this.landscapeKeyRects[31] = scaleRect(376, 86, 413, 121);
-            this.landscapeKeyRects[32] = scaleRect(376, 138, 413, 173);
-            this.landscapeKeyRects[33] = scaleRect(376, 191, 413, 226);
-            this.landscapeKeyRects[34] = scaleRect(376, 243, 413, 278);
-            this.landscapeKeyRects[35] = scaleRect(419, 86, 456, 121);
-            this.landscapeKeyRects[36] = scaleRect(419, 138, 456, 173);
-            this.landscapeKeyRects[37] = scaleRect(419, 191, 456, 226);
-            this.landscapeKeyRects[38] = scaleRect(419, 243, 456, 278);
+            initializeStandard40KeyLandscapeBounds();
         }
     }
 
@@ -954,19 +794,10 @@ public class KeypadInput {
     }
 
     private static boolean isOnKey(CalculatorMode mode, int keyIndex) {
-        return mode == CalculatorMode.CC_12CP ? (keyIndex == 3) : (keyIndex == 30);
+        return keyIndex == 30;
     }
 
     private static int getShiftKind(CalculatorMode mode, int keyIndex) {
-        if (mode == CalculatorMode.CC_12CP) {
-            if (keyIndex == 7) {
-                return SHIFT_F;
-            }
-            if (keyIndex == 11) {
-                return SHIFT_G;
-            }
-            return SHIFT_NONE;
-        }
         if (keyIndex == 31) {
             return SHIFT_F;
         }
@@ -1001,19 +832,7 @@ public class KeypadInput {
             gActive = hasIndicators && indicators.charAt(4) == '1';
         }
 
-        if (mode == CalculatorMode.CC_12CP) {
-            if (prgmActive) {
-                return false;
-            }
-            if (fActive) {
-                return keyIndex == 22; // f PREFIX
-            }
-            if (gActive) {
-                return keyIndex == 31 || keyIndex == 6; // g MEM, g BST
-            }
-            return keyIndex == 6 || keyIndex == 2; // SST, R/S
-        }
-        if (mode == CalculatorMode.CC_12C) {
+        if (mode == CalculatorMode.CC_12C || mode == CalculatorMode.CC_12CP) {
             if (prgmActive) {
                 return false;
             }
@@ -1156,26 +975,7 @@ public class KeypadInput {
         return new Rect(scaledLeft, scaledTop, scaledRight, scaledBottom);
     }
 
-    private int map12CPKeyIndexToNativeCode(int keyIndex) {
-        if (keyIndex == 3 || keyIndex < 0 || keyIndex > 38) {
-            return -1;
-        }
-        return keyIndex < 23 ? (keyIndex + 10) : (keyIndex + 11);
-    }
-
     public void handleKeyDown() {
-        CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
-        if (mode == CalculatorMode.CC_12CP) {
-            int nativeCode = map12CPKeyIndexToNativeCode(this.activeKeyIndex);
-            if (nativeCode != -1) {
-                this.calculatorActivity.getCalculationThread().enqueueKey(nativeCode);
-                synchronized (this.calculatorActivity.getCalculationThread()) {
-                    this.calculatorActivity.getCalculationThread().notify();
-                }
-            }
-            return;
-        }
-
         int keyIndex = this.activeKeyIndex;
         if (keyIndex != 30) {
             this.calculatorActivity.keyPressed(keyIndex, false);
@@ -1202,24 +1002,6 @@ public class KeypadInput {
     }
 
     public void handleKeyUp() {
-        CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
-        if (mode == CalculatorMode.CC_12CP) {
-            if (this.activeKeyIndex == 3) {
-                if (isTouchInside(getActiveKeyRect(3))) {
-                    this.calculatorActivity.finish();
-                }
-                return;
-            }
-            int nativeCode = map12CPKeyIndexToNativeCode(this.activeKeyIndex);
-            if (nativeCode != -1) {
-                this.calculatorActivity.getCalculationThread().enqueueKey(nativeCode + 128);
-                synchronized (this.calculatorActivity.getCalculationThread()) {
-                    this.calculatorActivity.getCalculationThread().notify();
-                }
-            }
-            return;
-        }
-
         int keyIndex = this.activeKeyIndex;
         if (keyIndex != 30) {
             this.calculatorActivity.keyPressed(keyIndex, true);
