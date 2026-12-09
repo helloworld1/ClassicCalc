@@ -14,11 +14,13 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.rules.Timeout;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
+import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 
 /**
- * Comprehensive unit tests for {@link NutEmulator} covering CC 12C and CC 15C
- * ROM execution, RPN arithmetic, financial TVM calculations, scientific functions,
- * register storage/recall, shift annunciators, decimal separator swap, and state persistence.
+ * Comprehensive unit tests covering {@link Engine12C}, {@link Engine12CP}, {@link Engine15C}, and
+ * {@link NutEmulator} (CC 16C) RPN arithmetic, financial/scientific functions, register
+ * storage/recall, shift annunciators, decimal separator swap, hold-to-show previews, and state
+ * persistence.
  */
 public class NutEmulatorTest {
 
@@ -74,7 +76,7 @@ public class NutEmulatorTest {
     private final AtomicReference<String> lastLcd15c = new AtomicReference<>("");
     private final AtomicReference<String> lastLcd16c = new AtomicReference<>("");
     private VoyagerEngine emulator12c;
-    private NutEmulator emulator15c;
+    private Engine15C emulator15c;
     private NutEmulator emulator16c;
     private File stateFile12c;
     private File stateFile15c;
@@ -106,9 +108,9 @@ public class NutEmulatorTest {
         emulator12c.executeCalc();
     }
 
-    private NutEmulator getEmulator15c() {
+    private Engine15C getEmulator15c() {
         if (emulator15c == null) {
-            NutEmulator.Callback callback15c = new NutEmulator.Callback() {
+            VoyagerEngine.Callback callback15c = new VoyagerEngine.Callback() {
                 @Override
                 public int handleKeybuffer(int command) {
                     return 0;
@@ -119,8 +121,7 @@ public class NutEmulatorTest {
                     lastLcd15c.set(lcdText);
                 }
             };
-            emulator15c = new NutEmulator(
-                    NutEmulator.NutModel.CC_15C, stateFile15c.getAbsolutePath(), callback15c);
+            emulator15c = new Engine15C(stateFile15c.getAbsolutePath(), callback15c);
             emulator15c.resetCalc();
             emulator15c.executeCalc();
         }
@@ -322,8 +323,9 @@ public class NutEmulatorTest {
 
     @Test
     public void test15cResetAndScientificFunctions() {
-        NutEmulator emu15 = getEmulator15c();
+        Engine15C emu15 = getEmulator15c();
         assertEquals("0.0000", getDisplayDigits(emu15));
+        assertFalse(emu15.isDisplayBlinking());
 
         // sqrt(9) = 3.0000
         pressKeys(emu15, KEY_9, KEY_N_OR_SQRT);
@@ -346,18 +348,29 @@ public class NutEmulatorTest {
 
         pressKeys(emu15, KEY_4, KEY_5, KEY_TAN);
         assertEquals(1.0000, getDisplayDouble(emu15), 1e-4);
+
+        // Overflow (tan 90 deg) triggers Flag 9 blinking; single <- stops blink, second <- clears X
+        pressKeys(emu15, KEY_9, KEY_0, KEY_TAN);
+        assertEquals("9.999999 99", getDisplayDigits(emu15));
+        assertTrue(emu15.isDisplayBlinking());
+        pressKey(emu15, KEY_CLX);
+        assertFalse(emu15.isDisplayBlinking());
+        assertEquals("9.999999 99", getDisplayDigits(emu15));
+        pressKey(emu15, KEY_CLX);
+        assertFalse(emu15.isDisplayBlinking());
+        assertEquals("0.0000", getDisplayDigits(emu15));
     }
 
     @Test
     public void test15cDecimalSeparatorSwapAndStatePersistence() {
-        NutEmulator emu15 = getEmulator15c();
+        Engine15C emu15 = getEmulator15c();
         pressKeys(emu15, KEY_1, KEY_2, KEY_3, KEY_4, KEY_DOT, KEY_5, KEY_ENTER);
         assertEquals("1,234.5000", getDisplayDigits(emu15));
 
-        emu15.swapDecimalSepCC15c();
+        emu15.swapDecimalSep();
         assertEquals("1.234,5000", getDisplayDigits(emu15));
 
-        emu15.swapDecimalSepCC15c();
+        emu15.swapDecimalSep();
         assertEquals("1,234.5000", getDisplayDigits(emu15));
 
         emu15.saveCalcData();
@@ -602,7 +615,7 @@ public class NutEmulatorTest {
 
     @Test
     public void test15cHoldToShowPrefixMemAndImaginary() throws Exception {
-        NutEmulator emu15 = getEmulator15c();
+        Engine15C emu15 = getEmulator15c();
         pressKeys(
                 emu15,
                 KEY_1,

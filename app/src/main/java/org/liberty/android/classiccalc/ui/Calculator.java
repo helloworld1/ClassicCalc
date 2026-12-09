@@ -28,6 +28,7 @@ import org.liberty.android.classiccalc.engine.NutEmulator;
 import org.liberty.android.classiccalc.engine.VoyagerEngine;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
+import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 
 public class Calculator extends Activity {
     static final int[] SLEEP_TIMEOUT_MS = {0, 300000, 600000, 900000, 1800000, 3600000};
@@ -147,6 +148,8 @@ public class Calculator extends Activity {
                 engine = new Engine12C(statePath, callback);
             } else if (mode == CalculatorMode.CC_12CP) {
                 engine = new Engine12CP(statePath, callback);
+            } else if (mode == CalculatorMode.CC_15C) {
+                engine = new Engine15C(statePath, callback);
             } else {
                 engine = new NutEmulator(mode.nutModel, statePath, callback);
             }
@@ -236,6 +239,11 @@ public class Calculator extends Activity {
     String getActiveStatusIndicators() {
         ensureActiveModeBridge();
         return ensureVoyagerLoaded(this.calculatorMode).getStatusIndicators();
+    }
+
+    boolean isActiveDisplayBlinking() {
+        ensureActiveModeBridge();
+        return ensureVoyagerLoaded(this.calculatorMode).isDisplayBlinking();
     }
 
     String resetActiveCalc() {

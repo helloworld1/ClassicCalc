@@ -1,6 +1,7 @@
 package org.liberty.android.classiccalc.engine.voyager;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.Locale;
 
@@ -36,7 +37,13 @@ public final class VoyagerDisplay {
     public static final int IND_12CP_C = 9;
     public static final int IND_12CP_PRGM = 10;
 
-    /** Resolved numeric formatting mode for a value under active {@code FIX}/{@code SCI} settings. */
+    public enum Notation {
+        FIX,
+        SCI,
+        ENG
+    }
+
+    /** Resolved numeric formatting mode for a value under active {@code FIX}/{@code SCI}/{@code ENG} settings. */
     public static final class FormatInfo {
         public final boolean useSci;
         public final int decimalPlaces;
@@ -206,11 +213,108 @@ public final class VoyagerDisplay {
         return out.toString();
     }
 
+    /** Formats a CC 15C 10-slot numeric display in {@code FIX}, {@code SCI}, or {@code ENG} mode. */
+    public static String formatNumber15C(
+            VoyagerBcd val, Notation notation, int digits, boolean commaDecimal) {
+        char decChar = commaDecimal ? ',' : '.';
+        if (notation == Notation.FIX) {
+            if (val.isZero()) {
+                return formatNumber(val, false, digits, commaDecimal, false);
+            }
+            BigDecimal abs = val.toBigDecimal().abs();
+            BigDecimal rounded = abs.setScale(digits, RoundingMode.HALF_UP);
+            if (rounded.signum() == 0 || countIntDigits(rounded) > 10) {
+                return formatSciOrEng15C(val, Notation.FIX, digits, decChar);
+            }
+            return formatNumber(val, false, digits, commaDecimal, false);
+        }
+        return formatSciOrEng15C(val, notation, digits, decChar);
+    }
+
+    private static String formatSciOrEng15C(
+            VoyagerBcd val, Notation notation, int digits, char decChar) {
+        if (val.isZero()) {
+            int zeroFrac = (notation == Notation.ENG) ? Math.min(6, digits) : Math.min(6, digits);
+            StringBuilder sb = new StringBuilder(11);
+            sb.append('0').append(decChar);
+            for (int i = 0; i < zeroFrac; i++) {
+                sb.append('0');
+            }
+            while (sb.length() < 8) { // 7 digits + 1 decimal point
+                sb.append(' ');
+            }
+            return sb.append(" 00").toString();
+        }
+
+        // Auto-SCI fallback from FIX mode displays 7 mantissa digits on the CC 15C
+        int sig = (notation == Notation.FIX) ? 7 : Math.min(10, Math.max(1, digits + 1));
+        BigDecimal abs = val.toBigDecimal().abs();
+        BigDecimal rounded = abs.round(new MathContext(sig, RoundingMode.HALF_UP));
+        int precision = rounded.precision();
+        int exp = (precision - 1) - rounded.scale();
+        String mantStr;
+        if (exp > 99) {
+            // Preserve e99 ceiling instead of displaying exponent 00
+            exp = val.exponent;
+            mantStr = val.toMantissaString10();
+        } else {
+            long mant10 = rounded.unscaledValue().longValue();
+            while (mant10 < 1_000_000_000L) {
+                mant10 *= 10L;
+            }
+            mantStr = Long.toString(mant10);
+        }
+
+        int dispExp = (notation == Notation.ENG) ? (Math.floorDiv(exp, 3) * 3) : exp;
+        int intDigits = (exp - dispExp) + 1;
+        int totalShownDigits = Math.max(intDigits, Math.min(7, sig));
+
+        StringBuilder sb = new StringBuilder(11);
+        for (int i = 0; i < totalShownDigits; i++) {
+            sb.append(i < mantStr.length() ? mantStr.charAt(i) : '0');
+            if (i + 1 == intDigits) {
+                sb.append(decChar);
+            }
+        }
+        while (sb.length() < 8) { // 7 mantissa slots + 1 attached decChar
+            sb.append(' ');
+        }
+        sb.append(dispExp < 0 ? '-' : ' ');
+        int absExp = Math.abs(dispExp);
+        sb.append((char) ('0' + (absExp / 10)));
+        sb.append((char) ('0' + (absExp % 10)));
+        return sb.toString();
+    }
+
+    /** Rounds {@code val} to the active CC 15C display precision ({@code g RND}). */
+    public static VoyagerBcd roundToDisplay15C(VoyagerBcd val, Notation notation, int digits) {
+        if (val.isZero()) {
+            return VoyagerBcd.ZERO;
+        }
+        if (notation == Notation.FIX) {
+            BigDecimal bd = val.toBigDecimal();
+            BigDecimal rounded = bd.setScale(digits, RoundingMode.HALF_UP);
+            if (rounded.signum() != 0 && countIntDigits(rounded.abs()) <= 10) {
+                return VoyagerBcd.fromBigDecimal(rounded);
+            }
+            // Fall through to SCI n significant digits when outside FIX range
+        }
+        int sig = Math.min(10, Math.max(1, digits + 1));
+        return VoyagerBcd.fromBigDecimal(val.toBigDecimal().round(new MathContext(sig, RoundingMode.HALF_UP)));
+    }
+
     public static String formatError(int errorCode) {
         if (errorCode == CalcErrorException.PR_ERROR) {
             return " Pr Error ";
         }
         return " Error " + errorCode + "  ";
+    }
+
+    public static String formatError15C(int errorCode) {
+        if (errorCode == CalcErrorException.PR_ERROR) {
+            return " Pr Error ";
+        }
+        return String.format(Locale.US, " Error %2d ", errorCode);
     }
 
     public static String formatRunning() {
@@ -224,6 +328,20 @@ public final class VoyagerDisplay {
     /** Formats CC 12C Platinum {@code g MEM} display ({@code P-008 r-20} .. {@code P-399 r-20}). */
     public static String formatMemoryStatus12CP(int programSteps, int dataRegisters) {
         return String.format(Locale.US, "P-%03d r-%02d", programSteps, dataRegisters);
+    }
+
+    /** Formats CC 15C {@code g MEM} display ({@code 19 46  0-0}). */
+    public static String formatMemoryStatus15C(
+            int maxDataReg, int freePoolRegs, int progRegs, int freeProgBytes) {
+        return String.format(Locale.US, "%2d %2d %2d-%d", maxDataReg, freePoolRegs, progRegs, freeProgBytes);
+    }
+
+    /** Formats CC 15C matrix descriptor display ({@code A     2  3} or {@code A--   2  2}). */
+    public static String formatMatrixDescriptor15C(int matrixIdx, int rows, int cols, boolean isLu) {
+        char letter = (char) ('A' + matrixIdx);
+        return isLu
+                ? String.format(Locale.US, "%c-- %3d %2d", letter, rows, cols)
+                : String.format(Locale.US, "%c   %3d %2d", letter, rows, cols);
     }
 
     /** Formats a 10-digit numeric date result as {@code MM,DD,YYYY W} or {@code DD,MM,YYYY W}. */

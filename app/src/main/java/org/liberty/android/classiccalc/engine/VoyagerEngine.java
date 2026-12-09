@@ -41,4 +41,9 @@ public interface VoyagerEngine {
 
     /** Sets the temporary display duration in milliseconds (used by tests for fast previews/pauses). */
     void setTemporaryDisplayDelayMs(long delayMs);
+
+    /** Returns {@code true} when the model's hardware blink flag (e.g. CC 15C Flag 9) is blinking the LCD. */
+    default boolean isDisplayBlinking() {
+        return false;
+    }
 }

@@ -36,6 +36,23 @@ public class LcdView extends View {
     String[] indicatorLabels;
     DisplayMetrics displayMetrics;
     boolean skipNextRunningSleep;
+    private boolean blinkHidden = false;
+    private boolean blinkScheduled = false;
+    private final Runnable blinkRunnable = new Runnable() {
+        @Override
+        public void run() {
+            LcdView.this.blinkScheduled = false;
+            if (shouldBlinkDisplay()) {
+                LcdView.this.blinkHidden = !LcdView.this.blinkHidden;
+                invalidate();
+                LcdView.this.blinkScheduled = true;
+                postDelayed(this, 250L);
+            } else if (LcdView.this.blinkHidden) {
+                LcdView.this.blinkHidden = false;
+                invalidate();
+            }
+        }
+    };
 
     public LcdView(Context context, AttributeSet attributeSet) {
         super(context, attributeSet);
@@ -291,8 +308,42 @@ public class LcdView extends View {
         prgmIndicatorPoint.set(scaleHorizontal(prgmIndicatorX), scaleVertical(indicatorRowY));
     }
 
+    private boolean shouldBlinkDisplay() {
+        return this.calculatorActivity != null
+                && !this.calculatorActivity.isRunningProgram()
+                && this.calculatorActivity.isActiveDisplayBlinking();
+    }
+
+    private void scheduleBlinkIfNeeded() {
+        if (shouldBlinkDisplay()) {
+            if (!this.blinkScheduled) {
+                this.blinkScheduled = true;
+                postDelayed(this.blinkRunnable, 250L);
+            }
+        } else {
+            if (this.blinkScheduled) {
+                removeCallbacks(this.blinkRunnable);
+                this.blinkScheduled = false;
+            }
+            this.blinkHidden = false;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(this.blinkRunnable);
+        this.blinkScheduled = false;
+        this.blinkHidden = false;
+        super.onDetachedFromWindow();
+    }
+
     public void updateDisplayText(String rawLcdText) {
-        if (rawLcdText == null || rawLcdText.length() < 11 || this.lastRawLcdData.equals(rawLcdText)) {
+        if (rawLcdText == null || rawLcdText.length() < 11) {
+            return;
+        }
+        boolean textChanged = !this.lastRawLcdData.equals(rawLcdText);
+        if (!textChanged && !this.blinkScheduled && !this.blinkHidden) {
+            scheduleBlinkIfNeeded();
             return;
         }
         this.lastRawLcdData = rawLcdText;
@@ -307,6 +358,10 @@ public class LcdView extends View {
         } else {
             this.calculatorActivity.setRunningProgram(false);
         }
+        this.blinkHidden = false;
+        removeCallbacks(this.blinkRunnable);
+        this.blinkScheduled = false;
+        scheduleBlinkIfNeeded();
         invalidate();
     }
 
@@ -315,6 +370,10 @@ public class LcdView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (this.calculatorActivity != null) {
+            scheduleBlinkIfNeeded();
+            if (this.blinkHidden && shouldBlinkDisplay()) {
+                return;
+            }
             Log.d("ClassicCalc.LcdView", "Received data: " + digitsText);
             String formattedDigits = digitsText.replace(',', ';');
             digitsText = formattedDigits;

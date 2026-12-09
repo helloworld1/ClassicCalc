@@ -16,6 +16,7 @@ import org.liberty.android.classiccalc.engine.ProgramSerializer.ProgramLoadExcep
 import org.liberty.android.classiccalc.engine.ProgramSerializer.SaveResult;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
+import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 
 /**
  * Unit tests for {@link ProgramSerializer} covering CC 15C, CC 12C, and CC 12C Platinum
@@ -164,8 +165,7 @@ public class ProgramSerializerTest {
 
     @Test
     public void test15cLoadExecuteAndSaveWithMnemonics() throws Exception {
-        NutEmulator emu15 =
-                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
+        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
 
@@ -173,7 +173,7 @@ public class ProgramSerializerTest {
         pressNutKeys(emu15, 8, 8, 33, 26); // 99 STO 1
         pressNutKeys(emu15, 26, 36, 25);   // 10 ENTER
 
-        SaveResult emptySave = ProgramSerializer.saveFromNut(emu15);
+        SaveResult emptySave = ProgramSerializer.saveFrom15C(emu15);
         assertEquals(0, emptySave.stepCount);
 
         String programTxt =
@@ -184,7 +184,7 @@ public class ProgramSerializerTest {
                 + "004- 40       ; +\n"
                 + "005- 43 32    ; g RTN\n";
 
-        int loaded = ProgramSerializer.loadIntoNut(emu15, programTxt);
+        int loaded = ProgramSerializer.loadInto15C(emu15, programTxt);
         assertEquals(5, loaded);
 
         // Verify R1 == 99 was preserved, then run GSB A on input 41 -> 42 and R0 == 41
@@ -198,7 +198,7 @@ public class ProgramSerializerTest {
         assertEquals(41.0, parseDisplayDouble(raw), 1e-6);
 
         // Save back out and check formatting + mnemonics
-        SaveResult saved = ProgramSerializer.saveFromNut(emu15);
+        SaveResult saved = ProgramSerializer.saveFrom15C(emu15);
         assertEquals(5, saved.stepCount);
         assertTrue(saved.content.startsWith("; Mode: 15C\n"));
         assertTrue(saved.content.contains("001- 42,21,11"));
@@ -217,8 +217,8 @@ public class ProgramSerializerTest {
                 + "2        ; 2\n"
                 + "20       ; *\n"
                 + "43,32    ; g RTN\n";
-        assertEquals(5, ProgramSerializer.loadIntoNut(emu15, dotProgram));
-        SaveResult dotSaved = ProgramSerializer.saveFromNut(emu15);
+        assertEquals(5, ProgramSerializer.loadInto15C(emu15, dotProgram));
+        SaveResult dotSaved = ProgramSerializer.saveFrom15C(emu15);
         assertEquals(5, dotSaved.stepCount);
         assertTrue(dotSaved.content.contains("42,21,.0"));
         assertTrue(dotSaved.content.contains("; f LBL .0"));
@@ -354,17 +354,16 @@ public class ProgramSerializerTest {
 
     @Test
     public void testAtomicErrorHandlingLeavesExistingProgramIntact() throws Exception {
-        NutEmulator emu15 =
-                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
+        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
 
         String validProg = "001- 36 ; ENTER\n002- 40 ; +\n";
-        assertEquals(2, ProgramSerializer.loadIntoNut(emu15, validProg));
+        assertEquals(2, ProgramSerializer.loadInto15C(emu15, validProg));
 
         // 1. Non-programmable ON key (41) on line 2
         try {
-            ProgramSerializer.loadIntoNut(emu15, "001- 1\n002- 41\n");
+            ProgramSerializer.loadInto15C(emu15, "001- 1\n002- 41\n");
             fail("Expected ProgramLoadException for keycode 41");
         } catch (ProgramLoadException e) {
             assertEquals(2, e.lineNumber);
@@ -372,7 +371,7 @@ public class ProgramSerializerTest {
 
         // 2. Incomplete prefix instruction (lone STO = 44) on line 1
         try {
-            ProgramSerializer.loadIntoNut(emu15, "001- 44\n");
+            ProgramSerializer.loadInto15C(emu15, "001- 44\n");
             fail("Expected ProgramLoadException for incomplete STO");
         } catch (ProgramLoadException e) {
             assertEquals(1, e.lineNumber);
@@ -380,14 +379,14 @@ public class ProgramSerializerTest {
 
         // 3. Invalid token on line 3
         try {
-            ProgramSerializer.loadIntoNut(emu15, "; comment\n001- 2\n002- ABC\n");
+            ProgramSerializer.loadInto15C(emu15, "; comment\n001- 2\n002- ABC\n");
             fail("Expected ProgramLoadException for invalid token");
         } catch (ProgramLoadException e) {
             assertEquals(3, e.lineNumber);
         }
 
         // Verify original 2-step program (ENTER, +) is still intact: 15 -> 30
-        SaveResult stillIntact = ProgramSerializer.saveFromNut(emu15);
+        SaveResult stillIntact = ProgramSerializer.saveFrom15C(emu15);
         assertEquals(2, stillIntact.stepCount);
         String raw = pressNutKeys(emu15, 26, 17, 20); // 1 5 R/S
         assertEquals(30.0, parseDisplayDouble(raw), 1e-6);
@@ -396,14 +395,13 @@ public class ProgramSerializerTest {
     @Test
     public void testClearProgramViaAllowEmptyPreservesRegisters() throws Exception {
         // 15C: load program, store R3 = 77, then clear via allowEmpty = true
-        NutEmulator emu15 =
-                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
+        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
         pressNutKeys(emu15, 6, 6, 33, 28); // 77 STO 3
-        assertEquals(2, ProgramSerializer.loadIntoNut(emu15, "001- 36\n002- 40\n"));
-        assertEquals(0, ProgramSerializer.loadIntoNut(emu15, "; Mode: 15C\n", true));
-        assertEquals(0, ProgramSerializer.saveFromNut(emu15).stepCount);
+        assertEquals(2, ProgramSerializer.loadInto15C(emu15, "001- 36\n002- 40\n"));
+        assertEquals(0, ProgramSerializer.loadInto15C(emu15, "; Mode: 15C\n", true));
+        assertEquals(0, ProgramSerializer.saveFrom15C(emu15).stepCount);
         assertEquals(77.0, parseDisplayDouble(pressNutKeys(emu15, 34, 28)), 1e-6);
 
         // 12CP: load program, store R3 = 88, then clear via allowEmpty = true
@@ -443,8 +441,7 @@ public class ProgramSerializerTest {
         pressNutKeys(engine12cp, 16, 27, 33, 26); // 42 STO 1
         engine12cp.saveCalcData();
 
-        NutEmulator emu15 =
-                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
+        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
         pressNutKeys(emu15, 16, 27, 33, 26); // 42 STO 1

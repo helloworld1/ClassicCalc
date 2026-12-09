@@ -153,6 +153,41 @@ public final class VoyagerStats2Var {
         stack.stackLiftEnabled = true;
     }
 
+    /**
+     * Puts linear regression coefficients for {@code y = m x + b} ({@code b} in {@code X},
+     * {@code m} in {@code Y}), preserving {@code LSTx}.
+     */
+    public void computeLinearRegression(VoyagerStack stack, VoyagerBcd[] regs) {
+        VoyagerBcd nBcd = regs[baseReg];
+        if (nBcd.compareTo(VoyagerBcd.ONE) <= 0) {
+            throw new CalcErrorException(2);
+        }
+        BigDecimal n = nBcd.toBigDecimal();
+        BigDecimal sumX = regs[baseReg + 1].toBigDecimal();
+        BigDecimal sumX2 = regs[baseReg + 2].toBigDecimal();
+        BigDecimal sumY = regs[baseReg + 3].toBigDecimal();
+        BigDecimal sumXY = regs[baseReg + 5].toBigDecimal();
+
+        BigDecimal mNum = n.multiply(sumXY, VoyagerBcd.MC_24)
+                .subtract(sumX.multiply(sumY, VoyagerBcd.MC_24), VoyagerBcd.MC_24);
+        BigDecimal varX = n.multiply(sumX2, VoyagerBcd.MC_24)
+                .subtract(sumX.multiply(sumX, VoyagerBcd.MC_24), VoyagerBcd.MC_24);
+        if (varX.signum() <= 0) {
+            throw new CalcErrorException(2);
+        }
+
+        BigDecimal slope = mNum.divide(varX, VoyagerBcd.MC_24);
+        BigDecimal meanX = sumX.divide(n, VoyagerBcd.MC_24);
+        BigDecimal meanY = sumY.divide(n, VoyagerBcd.MC_24);
+        BigDecimal intercept = meanY.subtract(slope.multiply(meanX, VoyagerBcd.MC_24), VoyagerBcd.MC_24);
+        pushTwoResults(stack, VoyagerBcd.fromBigDecimal(intercept), VoyagerBcd.fromBigDecimal(slope));
+    }
+
+    /** Recalls {@code Σx} into {@code X} and {@code Σy} into {@code Y} ({@code RCL Σ+}). */
+    public void recallSums(VoyagerStack stack, VoyagerBcd[] regs) {
+        pushTwoResults(stack, regs[baseReg + 1], regs[baseReg + 3]);
+    }
+
     private static BigDecimal computeSampleStdDev(
             BigDecimal n, BigDecimal nMinus1, BigDecimal sum, BigDecimal sumSq) {
         BigDecimal num = n.multiply(sumSq, VoyagerBcd.MC_24)

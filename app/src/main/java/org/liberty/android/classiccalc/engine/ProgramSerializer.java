@@ -8,6 +8,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
+import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 
 /**
  * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
@@ -258,7 +259,7 @@ public final class ProgramSerializer {
     // -------------------------------------------------------------------------
 
     /**
-     * Exports the current program from a {@link NutEmulator} (CC 15C or CC 16C) without mutating
+     * Exports the current program from a {@link NutEmulator} (CC 16C) without mutating
      * the live emulator's state.
      */
     public static SaveResult saveFromNut(NutEmulator emulator) {
@@ -319,8 +320,16 @@ public final class ProgramSerializer {
     }
 
     /**
+     * Exports the current program from an {@link Engine15C} (CC 15C) without mutating the
+     * live engine's state.
+     */
+    public static SaveResult saveFrom15C(Engine15C engine) {
+        return saveFromVoyager(engine, Mode.CC_15C);
+    }
+
+    /**
      * Atomically parses, validates, and loads a non-empty {@code .txt} program into a
-     * {@link NutEmulator} (CC 15C or CC 16C).
+     * {@link NutEmulator} (CC 16C).
      */
     public static int loadIntoNut(NutEmulator emulator, String text) throws ProgramLoadException {
         return loadIntoNut(emulator, text, false);
@@ -328,12 +337,30 @@ public final class ProgramSerializer {
 
     /**
      * Atomically parses, validates, and loads a {@code .txt} program into a {@link NutEmulator}
-     * (CC 15C or CC 16C), replacing the current program while preserving stack, storage, and
-     * financial registers. On any error, the emulator state is left completely unchanged.
+     * (CC 16C), replacing the current program while preserving stack, storage, and matrices.
+     * On any error, the emulator state is left completely unchanged.
      */
     public static int loadIntoNut(NutEmulator emulator, String text, boolean allowEmpty)
             throws ProgramLoadException {
         return loadIntoVoyager(emulator, nutModelToMode(emulator.getModel()), text, allowEmpty);
+    }
+
+    /**
+     * Atomically parses, validates, and loads a non-empty {@code .txt} program into an
+     * {@link Engine15C} (CC 15C).
+     */
+    public static int loadInto15C(Engine15C engine, String text) throws ProgramLoadException {
+        return loadInto15C(engine, text, false);
+    }
+
+    /**
+     * Atomically parses, validates, and loads a {@code .txt} program into an {@link Engine15C}
+     * (CC 15C), replacing the current program while preserving stack, storage, and matrices. On
+     * any error, the engine state is left completely unchanged.
+     */
+    public static int loadInto15C(Engine15C engine, String text, boolean allowEmpty)
+            throws ProgramLoadException {
+        return loadIntoVoyager(engine, Mode.CC_15C, text, allowEmpty);
     }
 
     /**
@@ -1322,6 +1349,9 @@ public final class ProgramSerializer {
         if (mode == Mode.CC_12CP) {
             return new Engine12CP(stateFilePath, null);
         }
+        if (mode == Mode.CC_15C) {
+            return new Engine15C(stateFilePath, null);
+        }
         return new NutEmulator(modeToNutModel(mode), stateFilePath, null);
     }
 
@@ -1340,9 +1370,6 @@ public final class ProgramSerializer {
     }
 
     private static NutEmulator.NutModel modeToNutModel(Mode mode) {
-        if (mode == Mode.CC_15C) {
-            return NutEmulator.NutModel.CC_15C;
-        }
         if (mode == Mode.CC_16C) {
             return NutEmulator.NutModel.CC_16C;
         }
@@ -1350,9 +1377,6 @@ public final class ProgramSerializer {
     }
 
     private static Mode nutModelToMode(NutEmulator.NutModel model) {
-        if (model == NutEmulator.NutModel.CC_15C) {
-            return Mode.CC_15C;
-        }
         if (model == NutEmulator.NutModel.CC_16C) {
             return Mode.CC_16C;
         }
