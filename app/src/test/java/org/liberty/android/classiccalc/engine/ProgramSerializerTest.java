@@ -14,6 +14,7 @@ import org.junit.rules.Timeout;
 import org.liberty.android.classiccalc.engine.ProgramSerializer.Mode;
 import org.liberty.android.classiccalc.engine.ProgramSerializer.ProgramLoadException;
 import org.liberty.android.classiccalc.engine.ProgramSerializer.SaveResult;
+import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 
 /**
  * Unit tests for {@link ProgramSerializer} covering CC 15C, CC 12C, and CC 12C Platinum
@@ -45,13 +46,13 @@ public class ProgramSerializerTest {
         state12cp.delete();
     }
 
-    private static String pressNutKey(NutEmulator emu, int keyCode) {
+    private static String pressNutKey(VoyagerEngine emu, int keyCode) {
         emu.keyPressed(keyCode, false);
         emu.keyPressed(keyCode, true);
         return emu.executeCalc();
     }
 
-    private static String pressNutKeys(NutEmulator emu, int... keyCodes) {
+    private static String pressNutKeys(VoyagerEngine emu, int... keyCodes) {
         String res = "";
         for (int code : keyCodes) {
             res = pressNutKey(emu, code);
@@ -171,7 +172,8 @@ public class ProgramSerializerTest {
 
     @Test
     public void test15cLoadExecuteAndSaveWithMnemonics() throws Exception {
-        NutEmulator emu15 = new NutEmulator(true, state15c.getAbsolutePath(), null);
+        NutEmulator emu15 =
+                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
 
@@ -240,16 +242,16 @@ public class ProgramSerializerTest {
 
     @Test
     public void test12cForwardGtoCommaDecimalAndRoundTrip() throws Exception {
-        NutEmulator emu12 = new NutEmulator(false, state12c.getAbsolutePath(), null);
+        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
         emu12.resetCalc();
         emu12.executeCalc();
 
         // Empty 12C has 0 user steps (all default 43,33,00 filler trimmed)
-        assertEquals(0, ProgramSerializer.saveFromNut(emu12).stepCount);
+        assertEquals(0, ProgramSerializer.saveFrom12C(emu12).stepCount);
 
         // Enable European comma decimal separator and store 7 in R2
         pressNutKeys(emu12, 6, 33, 27); // 7 STO 2
-        String swapped = emu12.swapDecimalSepCC12c();
+        String swapped = emu12.swapDecimalSep();
         assertTrue(swapped.contains("7,00"));
 
         // Program: if X == 0 jump to 05 (return 10), else multiply by 3 and halt
@@ -264,7 +266,7 @@ public class ProgramSerializerTest {
                 + "06- 1        ; 1\n"
                 + "07- 0        ; 0\n";
 
-        int count = ProgramSerializer.loadIntoNut(emu12, prog12c);
+        int count = ProgramSerializer.loadInto12C(emu12, prog12c);
         assertEquals(7, count);
 
         // Verify comma decimal separator & R2 == 7 were preserved
@@ -279,14 +281,14 @@ public class ProgramSerializerTest {
         raw = pressNutKeys(emu12, 36, 20); // 0 R/S
         assertTrue(raw.contains("10,00"));
 
-        SaveResult saved = ProgramSerializer.saveFromNut(emu12);
+        SaveResult saved = ProgramSerializer.saveFrom12C(emu12);
         assertEquals(7, saved.stepCount);
         assertTrue(saved.content.startsWith("; Mode: 12C\n"));
         assertTrue(saved.content.contains("02- 43,33,06"));
         assertTrue(saved.content.contains("; g GTO 06"));
 
         // Re-load saved output directly (round-trip)
-        assertEquals(7, ProgramSerializer.loadIntoNut(emu12, saved.content));
+        assertEquals(7, ProgramSerializer.loadInto12C(emu12, saved.content));
     }
 
     @Test
@@ -359,7 +361,8 @@ public class ProgramSerializerTest {
 
     @Test
     public void testAtomicErrorHandlingLeavesExistingProgramIntact() throws Exception {
-        NutEmulator emu15 = new NutEmulator(true, state15c.getAbsolutePath(), null);
+        NutEmulator emu15 =
+                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
 
@@ -400,7 +403,8 @@ public class ProgramSerializerTest {
     @Test
     public void testClearProgramViaAllowEmptyPreservesRegisters() throws Exception {
         // 15C: load program, store R3 = 77, then clear via allowEmpty = true
-        NutEmulator emu15 = new NutEmulator(true, state15c.getAbsolutePath(), null);
+        NutEmulator emu15 =
+                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
         pressNutKeys(emu15, 6, 6, 33, 28); // 77 STO 3
@@ -433,7 +437,7 @@ public class ProgramSerializerTest {
                         "; Mode: 12C\n00-\n01- 36 ; ENTER\n40 ; +\n03: 43,33,00\n"));
 
         // Persist initial state with R1 = 42 across 12C, 12CP, and 15C
-        NutEmulator emu12 = new NutEmulator(false, state12c.getAbsolutePath(), null);
+        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
         emu12.resetCalc();
         emu12.executeCalc();
         pressNutKeys(emu12, 16, 27, 33, 26); // 42 STO 1
@@ -444,7 +448,8 @@ public class ProgramSerializerTest {
         press12CPKeys(engine12cp, 35, 40, 25, 36); // 42 STO 1
         engine12cp.saveCalcData();
 
-        NutEmulator emu15 = new NutEmulator(true, state15c.getAbsolutePath(), null);
+        NutEmulator emu15 =
+                new NutEmulator(NutEmulator.NutModel.CC_15C, state15c.getAbsolutePath(), null);
         emu15.resetCalc();
         emu15.executeCalc();
         pressNutKeys(emu15, 16, 27, 33, 26); // 42 STO 1
@@ -505,7 +510,7 @@ public class ProgramSerializerTest {
     @Test
     public void testFlexibleGtoTargetExpansionAndBounds() throws Exception {
         // 1-digit and 3-digit GTO targets load into 12C (up to 99)
-        NutEmulator emu12 = new NutEmulator(false, state12c.getAbsolutePath(), null);
+        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
         emu12.resetCalc();
         emu12.executeCalc();
         String gto12c =
@@ -514,11 +519,11 @@ public class ProgramSerializerTest {
                 + "03- 2\n"
                 + "04- 43,33,000\n"   // 3-digit 12CP-style target
                 + "05- 8\n";
-        assertEquals(5, ProgramSerializer.loadIntoNut(emu12, gto12c));
+        assertEquals(5, ProgramSerializer.loadInto12C(emu12, gto12c));
         assertEquals(8.0, parseDisplayDouble(pressNutKeys(emu12, 36, 20)), 1e-6); // 0 R/S -> 8
 
         try {
-            ProgramSerializer.loadIntoNut(emu12, "01- 43,33,100\n");
+            ProgramSerializer.loadInto12C(emu12, "01- 43,33,100\n");
             fail("Expected ProgramLoadException for GTO > 99 on 12C");
         } catch (ProgramLoadException e) {
             assertEquals(1, e.lineNumber);

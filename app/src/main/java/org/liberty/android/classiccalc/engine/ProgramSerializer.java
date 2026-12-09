@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 
 /**
  * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
@@ -181,9 +182,9 @@ public final class ProgramSerializer {
             engine.restoreCalcData();
             return saveFrom12CP(engine);
         }
-        NutEmulator emulator = new NutEmulator(modeToNutModel(mode), stateFilePath, null);
-        emulator.restoreCalcData();
-        return saveFromNut(emulator);
+        VoyagerEngine engine = createVoyagerEngine(mode, stateFilePath);
+        engine.restoreCalcData();
+        return saveFromVoyager(engine, mode);
     }
 
     /**
@@ -201,11 +202,11 @@ public final class ProgramSerializer {
             engine.saveCalcData();
             return saveFrom12CP(engine);
         }
-        NutEmulator emulator = new NutEmulator(modeToNutModel(mode), stateFilePath, null);
-        emulator.restoreCalcData();
-        loadIntoNut(emulator, programText, allowEmpty);
-        emulator.saveCalcData();
-        return saveFromNut(emulator);
+        VoyagerEngine engine = createVoyagerEngine(mode, stateFilePath);
+        engine.restoreCalcData();
+        loadIntoVoyager(engine, mode, programText, allowEmpty);
+        engine.saveCalcData();
+        return saveFromVoyager(engine, mode);
     }
 
     /**
@@ -294,38 +295,49 @@ public final class ProgramSerializer {
     // -------------------------------------------------------------------------
 
     /**
-     * Exports the current program from a {@link NutEmulator} (CC 12C, CC 15C, or CC 16C) without
-     * mutating the live emulator's state.
+     * Exports the current program from a {@link NutEmulator} (CC 15C or CC 16C) without mutating
+     * the live emulator's state.
      */
     public static SaveResult saveFromNut(NutEmulator emulator) {
-        NutEmulator.NutModel nutModel = emulator.getModel();
-        Mode mode = nutModelToMode(nutModel);
-        byte[] snapshot = emulator.exportStateBytes();
+        return saveFromVoyager(emulator, nutModelToMode(emulator.getModel()));
+    }
 
-        NutEmulator temp = new NutEmulator(nutModel, null, null);
+    /**
+     * Exports the current program from an {@link Engine12C} (CC 12C) without mutating the live
+     * engine's state.
+     */
+    public static SaveResult saveFrom12C(Engine12C engine) {
+        return saveFromVoyager(engine, Mode.CC_12C);
+    }
+
+    private static SaveResult saveFromVoyager(VoyagerEngine engine, Mode mode) {
+        byte[] snapshot = engine.exportStateBytes();
+
+        VoyagerEngine temp = createVoyagerEngine(mode, null);
+        temp.setTemporaryDisplayDelayMs(0L);
         String raw = temp.importStateBytes(snapshot);
 
         // Exit PRGM mode if active so we can normalize RUN-mode state cleanly.
         if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = togglePrgmNut(temp, nutModel);
+            raw = togglePrgmVoyager(temp, mode);
         }
         if (isErrorDisplay(getDigits(raw))) {
-            raw = pressNutKey(temp, NUT_KEY_CLX);
+            raw = pressVoyagerKey(temp, NUT_KEY_CLX);
         }
         if (isRunDisplayCommaRadix(getDigits(raw))) {
             temp.swapDecimalSep();
         }
 
         // Move PC to step 000 / 00 in RUN mode, then enter PRGM mode to scan all steps via SST.
-        moveNutPcToZeroInRun(temp, nutModel);
-        togglePrgmNut(temp, nutModel);
+        moveVoyagerPcToZeroInRun(temp, mode);
+        togglePrgmVoyager(temp, mode);
 
         List<String> rawKeycodeLines = new ArrayList<>();
-        int sstKey = (nutModel == NutEmulator.NutModel.CC_15C)
+        int sstKey = (mode == Mode.CC_15C)
                 ? NUT_KEY_R2C1_15C_SST_16C_GSB
                 : NUT_KEY_R3C2_12C_16C_SST_15C_GSB;
         for (int i = 0; i < MAX_STEP_SCAN; i++) {
-            raw = pressNutKey(temp, sstKey);
+            raw = pressVoyagerKey(temp, sstKey);
             if (!appendStepFromLcd(getDigits(raw), mode, rawKeycodeLines)) {
                 break;
             }
@@ -374,7 +386,7 @@ public final class ProgramSerializer {
 
     /**
      * Atomically parses, validates, and loads a non-empty {@code .txt} program into a
-     * {@link NutEmulator} (CC 12C, CC 15C, or CC 16C).
+     * {@link NutEmulator} (CC 15C or CC 16C).
      */
     public static int loadIntoNut(NutEmulator emulator, String text) throws ProgramLoadException {
         return loadIntoNut(emulator, text, false);
@@ -382,24 +394,47 @@ public final class ProgramSerializer {
 
     /**
      * Atomically parses, validates, and loads a {@code .txt} program into a {@link NutEmulator}
-     * (CC 12C, CC 15C, or CC 16C), replacing the current program while preserving stack, storage,
-     * and financial registers. On any error, the emulator state is left completely unchanged.
+     * (CC 15C or CC 16C), replacing the current program while preserving stack, storage, and
+     * financial registers. On any error, the emulator state is left completely unchanged.
      */
     public static int loadIntoNut(NutEmulator emulator, String text, boolean allowEmpty)
             throws ProgramLoadException {
-        NutEmulator.NutModel nutModel = emulator.getModel();
-        Mode mode = nutModelToMode(nutModel);
+        return loadIntoVoyager(emulator, nutModelToMode(emulator.getModel()), text, allowEmpty);
+    }
+
+    /**
+     * Atomically parses, validates, and loads a non-empty {@code .txt} program into an
+     * {@link Engine12C} (CC 12C).
+     */
+    public static int loadInto12C(Engine12C engine, String text) throws ProgramLoadException {
+        return loadInto12C(engine, text, false);
+    }
+
+    /**
+     * Atomically parses, validates, and loads a {@code .txt} program into an {@link Engine12C}
+     * (CC 12C), replacing the current program while preserving stack, storage, and financial
+     * registers. On any error, the engine state is left completely unchanged.
+     */
+    public static int loadInto12C(Engine12C engine, String text, boolean allowEmpty)
+            throws ProgramLoadException {
+        return loadIntoVoyager(engine, Mode.CC_12C, text, allowEmpty);
+    }
+
+    private static int loadIntoVoyager(
+            VoyagerEngine engine, Mode mode, String text, boolean allowEmpty)
+            throws ProgramLoadException {
         List<ParsedLine> parsedLines = validateLineCount(parseProgramText(text, mode), mode, allowEmpty);
 
-        byte[] snapshot = emulator.exportStateBytes();
-        NutEmulator temp = new NutEmulator(nutModel, null, null);
+        byte[] snapshot = engine.exportStateBytes();
+        VoyagerEngine temp = createVoyagerEngine(mode, null);
+        temp.setTemporaryDisplayDelayMs(0L);
         String raw = temp.importStateBytes(snapshot);
 
         if (isIndicatorSet(raw, INDICATOR_PRGM)) {
-            raw = togglePrgmNut(temp, nutModel);
+            raw = togglePrgmVoyager(temp, mode);
         }
         if (isErrorDisplay(getDigits(raw))) {
-            raw = pressNutKey(temp, NUT_KEY_CLX);
+            raw = pressVoyagerKey(temp, NUT_KEY_CLX);
         }
 
         boolean wasComma = isRunDisplayCommaRadix(getDigits(raw));
@@ -408,37 +443,36 @@ public final class ProgramSerializer {
         }
 
         // On 15C, temporarily disable USER mode while entering raw keycodes so A-E aren't shifted.
-        boolean wasUserMode =
-                nutModel == NutEmulator.NutModel.CC_15C && isIndicatorSet(raw, INDICATOR_USER);
+        boolean wasUserMode = (mode == Mode.CC_15C) && isIndicatorSet(raw, INDICATOR_USER);
         if (wasUserMode) {
-            pressNutKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
+            pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
         }
 
         // Enter PRGM mode and clear existing program (f CLEAR PRGM)
-        togglePrgmNut(temp, nutModel);
-        pressNutKeys(temp, NUT_KEY_F, NUT_KEY_RDN);
+        togglePrgmVoyager(temp, mode);
+        pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_RDN);
 
         for (int idx = 0; idx < parsedLines.size(); idx++) {
             ParsedLine stepLine = parsedLines.get(idx);
             for (int voyagerCode : stepLine.expandedKeycodes) {
                 int nutKey = lookupEngineKey(NUT_KEY_BY_VOYAGER_CODE, voyagerCode, stepLine.lineNumber);
-                raw = pressNutKey(temp, nutKey);
+                raw = pressVoyagerKey(temp, nutKey);
             }
             verifyRecordedStep(getDigits(raw), idx + 1, stepLine.lineNumber);
         }
 
         // Exit back to RUN mode, then reset PC to 000 / 00 without modifying stack or program.
-        raw = togglePrgmNut(temp, nutModel);
-        raw = moveNutPcToZeroInRun(temp, nutModel);
+        raw = togglePrgmVoyager(temp, mode);
+        raw = moveVoyagerPcToZeroInRun(temp, mode);
 
         if (wasUserMode && !isIndicatorSet(raw, INDICATOR_USER)) {
-            pressNutKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
+            pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
         }
         if (wasComma) {
             temp.swapDecimalSep();
         }
 
-        emulator.importStateBytes(temp.exportStateBytes());
+        engine.importStateBytes(temp.exportStateBytes());
         return parsedLines.size();
     }
 
@@ -1387,16 +1421,23 @@ public final class ProgramSerializer {
     // Internal Engine Keystroke & Display Helpers
     // -------------------------------------------------------------------------
 
-    private static String pressNutKey(NutEmulator emu, int keyCode) {
-        emu.keyPressed(keyCode, false);
-        emu.keyPressed(keyCode, true);
-        return emu.executeCalc();
+    private static VoyagerEngine createVoyagerEngine(Mode mode, String stateFilePath) {
+        if (mode == Mode.CC_12C) {
+            return new Engine12C(stateFilePath, null);
+        }
+        return new NutEmulator(modeToNutModel(mode), stateFilePath, null);
     }
 
-    private static String pressNutKeys(NutEmulator emu, int... keyCodes) {
+    private static String pressVoyagerKey(VoyagerEngine engine, int keyCode) {
+        engine.keyPressed(keyCode, false);
+        engine.keyPressed(keyCode, true);
+        return engine.executeCalc();
+    }
+
+    private static String pressVoyagerKeys(VoyagerEngine engine, int... keyCodes) {
         String res = "";
         for (int code : keyCodes) {
-            res = pressNutKey(emu, code);
+            res = pressVoyagerKey(engine, code);
         }
         return res;
     }
@@ -1408,7 +1449,7 @@ public final class ProgramSerializer {
         if (mode == Mode.CC_16C) {
             return NutEmulator.NutModel.CC_16C;
         }
-        return NutEmulator.NutModel.CC_12C;
+        throw new IllegalArgumentException("Mode is not backed by NutEmulator: " + mode);
     }
 
     private static Mode nutModelToMode(NutEmulator.NutModel model) {
@@ -1418,25 +1459,25 @@ public final class ProgramSerializer {
         if (model == NutEmulator.NutModel.CC_16C) {
             return Mode.CC_16C;
         }
-        return Mode.CC_12C;
+        throw new IllegalArgumentException("Unsupported NutModel: " + model);
     }
 
-    private static String togglePrgmNut(NutEmulator emu, NutEmulator.NutModel nutModel) {
-        int shiftKey = (nutModel == NutEmulator.NutModel.CC_12C) ? NUT_KEY_F : NUT_KEY_G;
-        return pressNutKeys(emu, shiftKey, NUT_KEY_RS);
+    private static String togglePrgmVoyager(VoyagerEngine engine, Mode mode) {
+        int shiftKey = (mode == Mode.CC_12C) ? NUT_KEY_F : NUT_KEY_G;
+        return pressVoyagerKeys(engine, shiftKey, NUT_KEY_RS);
     }
 
-    private static String moveNutPcToZeroInRun(NutEmulator emu, NutEmulator.NutModel nutModel) {
-        if (nutModel == NutEmulator.NutModel.CC_15C) {
+    private static String moveVoyagerPcToZeroInRun(VoyagerEngine engine, Mode mode) {
+        if (mode == Mode.CC_15C) {
             // In RUN mode on 15C, g RTN (43, 32) sets PC to 000 without altering stack or program
-            return pressNutKeys(emu, NUT_KEY_G, NUT_KEY_R3C2_12C_16C_SST_15C_GSB);
+            return pressVoyagerKeys(engine, NUT_KEY_G, NUT_KEY_R3C2_12C_16C_SST_15C_GSB);
         }
-        if (nutModel == NutEmulator.NutModel.CC_16C) {
+        if (mode == Mode.CC_16C) {
             // In RUN mode on 16C, g RTN (43, 21) sets PC to 000 without altering stack or program
-            return pressNutKeys(emu, NUT_KEY_G, NUT_KEY_R2C1_15C_SST_16C_GSB);
+            return pressVoyagerKeys(engine, NUT_KEY_G, NUT_KEY_R2C1_15C_SST_16C_GSB);
         }
         // In RUN mode on 12C, f PRGM sets PC to 00 without clearing program memory
-        return pressNutKeys(emu, NUT_KEY_F, NUT_KEY_RDN);
+        return pressVoyagerKeys(engine, NUT_KEY_F, NUT_KEY_RDN);
     }
 
     private static String press12CPKeys(CalcEngine engine, int... keyCodes) {

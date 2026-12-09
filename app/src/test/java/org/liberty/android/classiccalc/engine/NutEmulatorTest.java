@@ -12,6 +12,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.rules.Timeout;
+import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 
 /**
  * Comprehensive unit tests for {@link NutEmulator} covering CC 12C and CC 15C
@@ -71,7 +72,7 @@ public class NutEmulatorTest {
     private final AtomicReference<String> lastLcd12c = new AtomicReference<>("");
     private final AtomicReference<String> lastLcd15c = new AtomicReference<>("");
     private final AtomicReference<String> lastLcd16c = new AtomicReference<>("");
-    private NutEmulator emulator12c;
+    private VoyagerEngine emulator12c;
     private NutEmulator emulator15c;
     private NutEmulator emulator16c;
     private File stateFile12c;
@@ -99,7 +100,7 @@ public class NutEmulatorTest {
             }
         };
 
-        emulator12c = new NutEmulator(false, stateFile12c.getAbsolutePath(), callback12c);
+        emulator12c = new Engine12C(stateFile12c.getAbsolutePath(), callback12c);
         emulator12c.resetCalc();
         emulator12c.executeCalc();
     }
@@ -117,7 +118,8 @@ public class NutEmulatorTest {
                     lastLcd15c.set(lcdText);
                 }
             };
-            emulator15c = new NutEmulator(true, stateFile15c.getAbsolutePath(), callback15c);
+            emulator15c = new NutEmulator(
+                    NutEmulator.NutModel.CC_15C, stateFile15c.getAbsolutePath(), callback15c);
             emulator15c.resetCalc();
             emulator15c.executeCalc();
         }
@@ -145,13 +147,13 @@ public class NutEmulatorTest {
         return emulator16c;
     }
 
-    private String pressKey(NutEmulator emu, int keyCode) {
+    private String pressKey(VoyagerEngine emu, int keyCode) {
         emu.keyPressed(keyCode, false);
         emu.keyPressed(keyCode, true);
         return emu.executeCalc();
     }
 
-    private String pressKeys(NutEmulator emu, int... keyCodes) {
+    private String pressKeys(VoyagerEngine emu, int... keyCodes) {
         String res = "";
         for (int keyCode : keyCodes) {
             res = pressKey(emu, keyCode);
@@ -159,7 +161,7 @@ public class NutEmulatorTest {
         return res;
     }
 
-    private String getRawLcd(NutEmulator emu) {
+    private String getRawLcd(VoyagerEngine emu) {
         String raw;
         if (emu == emulator12c) {
             raw = lastLcd12c.get();
@@ -176,17 +178,17 @@ public class NutEmulatorTest {
         return raw;
     }
 
-    private String getDisplayDigits(NutEmulator emu) {
+    private String getDisplayDigits(VoyagerEngine emu) {
         String raw = getRawLcd(emu);
         return raw.substring(0, raw.length() - 11).trim();
     }
 
-    private String getIndicators(NutEmulator emu) {
+    private String getIndicators(VoyagerEngine emu) {
         String raw = getRawLcd(emu);
         return raw.substring(raw.length() - 11);
     }
 
-    private double getDisplayDouble(NutEmulator emu) {
+    private double getDisplayDouble(VoyagerEngine emu) {
         String digits = getDisplayDigits(emu).replace(",", "").replace(" ", "");
         double val = Double.parseDouble(digits);
         return getIndicators(emu).charAt(0) == '1' ? -val : val;
@@ -278,10 +280,10 @@ public class NutEmulatorTest {
         pressKeys(emulator12c, KEY_1, KEY_2, KEY_3, KEY_4, KEY_DOT, KEY_5, KEY_6, KEY_ENTER);
         assertEquals("1,234.56", getDisplayDigits(emulator12c));
 
-        emulator12c.swapDecimalSepCC12c();
+        emulator12c.swapDecimalSep();
         assertEquals("1.234,56", getDisplayDigits(emulator12c));
 
-        emulator12c.swapDecimalSepCC12c();
+        emulator12c.swapDecimalSep();
         assertEquals("1,234.56", getDisplayDigits(emulator12c));
     }
 
@@ -519,7 +521,7 @@ public class NutEmulatorTest {
     }
 
     private void assertNutHoldContinuesUntilRelease(
-            final NutEmulator emu,
+            final VoyagerEngine emu,
             final AtomicReference<String> lcdRef,
             int holdKey,
             String expectedHeldDisplay,

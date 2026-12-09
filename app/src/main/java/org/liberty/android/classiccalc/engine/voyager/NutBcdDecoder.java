@@ -1,0 +1,62 @@
+package org.liberty.android.classiccalc.engine.voyager;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+/**
+ * Decodes legacy 2,048-byte Nut continuous RAM state snapshots into {@link VoyagerBcd} values
+ * for automatic upgrade migration across Voyager calculator modes.
+ */
+public final class NutBcdDecoder {
+
+    public static final int NUT_STATE_SIZE = 0x800;
+    public static final int NUT_MAGIC_OFFSET = 0x7f0;
+    public static final long NUT_MAGIC_VALUE = 0x12bc67d9fe3954afL;
+
+    private NutBcdDecoder() {}
+
+    /** Returns {@code true} if {@code data} has the 2,048-byte Nut continuous RAM layout and magic. */
+    public static boolean isLegacyNutState(byte[] data) {
+        if (data == null || data.length != NUT_STATE_SIZE) {
+            return false;
+        }
+        ByteBuffer bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        return bb.getLong(NUT_MAGIC_OFFSET) == NUT_MAGIC_VALUE;
+    }
+
+    /**
+     * Decodes a 56-bit Nut BCD register word ({@code [sign:4][mantissa10:40][exp10sComp:12]})
+     * into a normalized {@link VoyagerBcd}. Returns {@link VoyagerBcd#ZERO} on non-BCD words.
+     */
+    public static VoyagerBcd decodeBcd56(long word) {
+        int signNib = (int) ((word >>> 52) & 0xfL);
+        boolean negative = signNib == 9;
+
+        long mantissa = 0L;
+        for (int nib = 12; nib >= 3; nib--) {
+            int digit = (int) ((word >>> (nib * 4)) & 0xfL);
+            if (digit > 9) {
+                return VoyagerBcd.ZERO;
+            }
+            mantissa = mantissa * 10L + digit;
+        }
+        if (mantissa == 0L) {
+            return VoyagerBcd.ZERO;
+        }
+
+        int e2 = (int) ((word >>> 8) & 0xfL);
+        int e1 = (int) ((word >>> 4) & 0xfL);
+        int e0 = (int) (word & 0xfL);
+        if (e2 > 9 || e1 > 9 || e0 > 9) {
+            return VoyagerBcd.ZERO;
+        }
+        int rawExp = e2 * 100 + e1 * 10 + e0;
+        int exponent = (rawExp >= 500) ? (rawExp - 1000) : rawExp;
+        return VoyagerBcd.ofRaw(negative, mantissa, exponent);
+    }
+
+    /** Reads a 2-digit packed BCD count ({@code 00..99}) from the given nibble-aligned byte in a word. */
+    public static int readByte(byte[] data, int wordOffset, int byteIndex) {
+        return data[wordOffset + byteIndex] & 0xff;
+    }
+}

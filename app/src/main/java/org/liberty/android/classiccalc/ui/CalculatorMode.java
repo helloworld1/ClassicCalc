@@ -11,7 +11,7 @@ public enum CalculatorMode {
             0,
             "cc12c",
             "calc",
-            NutEmulator.NutModel.CC_12C,
+            null,
             ProgramSerializer.Mode.CC_12C,
             "org.liberty.android.classiccalc.ui.Launcher12C",
             R.drawable.icon,
