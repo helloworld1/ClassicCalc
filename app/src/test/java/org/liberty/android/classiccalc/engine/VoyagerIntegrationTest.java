@@ -15,16 +15,17 @@ import org.junit.rules.Timeout;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
 import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
+import org.liberty.android.classiccalc.engine.cc16c.Engine16C;
 
 /**
- * Comprehensive unit tests covering {@link Engine12C}, {@link Engine12CP}, {@link Engine15C}, and
- * {@link NutEmulator} (CC 16C) RPN arithmetic, financial/scientific functions, register
+ * Integration unit tests covering {@link Engine12C}, {@link Engine12CP}, {@link Engine15C}, and
+ * {@link Engine16C} RPN arithmetic, financial/scientific/programmer functions, register
  * storage/recall, shift annunciators, decimal separator swap, hold-to-show previews, and state
  * persistence.
  */
-public class NutEmulatorTest {
+public class VoyagerIntegrationTest {
 
-    // NutEmulator key codes (shared layout for 12C and 15C)
+    // Shared Voyager key codes across 12C / 15C / 16C layouts
     private static final int KEY_N_OR_SQRT = 0;
     private static final int KEY_I_OR_EXP = 1;
     private static final int KEY_PV_OR_10X = 2;
@@ -77,7 +78,7 @@ public class NutEmulatorTest {
     private final AtomicReference<String> lastLcd16c = new AtomicReference<>("");
     private VoyagerEngine emulator12c;
     private Engine15C emulator15c;
-    private NutEmulator emulator16c;
+    private Engine16C emulator16c;
     private File stateFile12c;
     private File stateFile15c;
     private File stateFile16c;
@@ -91,7 +92,7 @@ public class NutEmulatorTest {
         stateFile15c.delete();
         stateFile16c.delete();
 
-        NutEmulator.Callback callback12c = new NutEmulator.Callback() {
+        VoyagerEngine.Callback callback12c = new VoyagerEngine.Callback() {
             @Override
             public int handleKeybuffer(int command) {
                 return 0;
@@ -128,9 +129,9 @@ public class NutEmulatorTest {
         return emulator15c;
     }
 
-    private NutEmulator getEmulator16c() {
+    private Engine16C getEmulator16c() {
         if (emulator16c == null) {
-            NutEmulator.Callback callback16c = new NutEmulator.Callback() {
+            VoyagerEngine.Callback callback16c = new VoyagerEngine.Callback() {
                 @Override
                 public int handleKeybuffer(int command) {
                     return 0;
@@ -141,8 +142,7 @@ public class NutEmulatorTest {
                     lastLcd16c.set(lcdText);
                 }
             };
-            emulator16c = new NutEmulator(
-                    NutEmulator.NutModel.CC_16C, stateFile16c.getAbsolutePath(), callback16c);
+            emulator16c = new Engine16C(stateFile16c.getAbsolutePath(), callback16c);
             emulator16c.resetCalc();
             emulator16c.executeCalc();
         }
@@ -387,9 +387,8 @@ public class NutEmulatorTest {
 
     @Test
     public void test16cIntegerRadixHexDecOctBinAndBitwiseOps() {
-        NutEmulator emu16 = getEmulator16c();
-        assertEquals(NutEmulator.NutModel.CC_16C, emu16.getModel());
-        // Default reset state on HP-16C is HEX mode, 16-bit 2's complement: "0 h"
+        Engine16C emu16 = getEmulator16c();
+        // Default reset state on CC 16C is HEX mode, 16-bit 2's complement: "0 h"
         assertEquals("0 h", getDisplayDigits(emu16));
 
         // Enter A B C D in HEX -> "AbCd h"
@@ -442,7 +441,7 @@ public class NutEmulatorTest {
 
     @Test
     public void test16cFloatModeDecimalSwapAndStatePersistence() {
-        NutEmulator emu16 = getEmulator16c();
+        Engine16C emu16 = getEmulator16c();
         // Switch to FLOAT 4: f FLOAT 4 (key 31, key 34 = RCL, key 16 = '4')
         pressKeys(emu16, KEY_F, KEY_RCL, KEY_4);
         assertEquals("0.0000", getDisplayDigits(emu16));
@@ -477,11 +476,10 @@ public class NutEmulatorTest {
     @Test
     public void test16cTemporaryDisplaysStatusMemAndShow() {
         final java.util.List<String> frames = new java.util.ArrayList<>();
-        NutEmulator emu16 =
-                new NutEmulator(
-                        NutEmulator.NutModel.CC_16C,
+        Engine16C emu16 =
+                new Engine16C(
                         stateFile16c.getAbsolutePath(),
-                        new NutEmulator.Callback() {
+                        new VoyagerEngine.Callback() {
                             @Override
                             public int handleKeybuffer(int command) {
                                 return 0;
@@ -645,7 +643,7 @@ public class NutEmulatorTest {
 
     @Test
     public void test16cHoldToShowStatusShowAndPrefix() throws Exception {
-        NutEmulator emu16 = getEmulator16c();
+        Engine16C emu16 = getEmulator16c();
         pressKeys(emu16, 0, KEY_5);
         assertEquals("A5 h", getDisplayDigits(emu16));
 

@@ -55,6 +55,24 @@ public final class NutBcdDecoder {
         return VoyagerBcd.ofRaw(negative, mantissa, exponent);
     }
 
+    /** Encodes a {@link VoyagerBcd} into a 56-bit Nut BCD word ({@code [sign:4][mantissa10:40][exp10sComp:12]}). */
+    public static long encodeBcd56(VoyagerBcd v) {
+        if (v == null || v.isZero()) {
+            return 0L;
+        }
+        long word = v.negative ? (9L << 52) : 0L;
+        long m = v.mantissa10;
+        for (int nib = 3; nib <= 12; nib++) {
+            word |= (m % 10L) << (nib * 4);
+            m /= 10L;
+        }
+        int rawExp = (v.exponent >= 0) ? v.exponent : (1000 + v.exponent);
+        word |= ((long) (rawExp / 100) & 0xfL) << 8;
+        word |= ((long) ((rawExp / 10) % 10) & 0xfL) << 4;
+        word |= (long) (rawExp % 10) & 0xfL;
+        return word;
+    }
+
     /** Reads a 2-digit packed BCD count ({@code 00..99}) from the given nibble-aligned byte in a word. */
     public static int readByte(byte[] data, int wordOffset, int byteIndex) {
         return data[wordOffset + byteIndex] & 0xff;

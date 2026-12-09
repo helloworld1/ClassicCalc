@@ -1,7 +1,8 @@
 package org.liberty.android.classiccalc.engine;
 
 /**
- * Unified contract for 40-key Voyager calculator engines ({@link Engine12C} and {@link NutEmulator}).
+ * Unified contract for 40-key Voyager calculator engines ({@link Engine12C}, {@link Engine12CP},
+ * {@link Engine15C}, and {@link Engine16C}).
  */
 public interface VoyagerEngine {
 

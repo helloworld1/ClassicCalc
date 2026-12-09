@@ -139,12 +139,11 @@ public final class VoyagerNumberEntry {
             return;
         }
         if (eexActive) {
-            if (expOnes != 0 || expTens != 0 || negExp) {
+            if (expOnes != 0 || expTens != 0) {
                 expOnes = expTens;
                 expTens = 0;
-                if (expOnes == 0) {
-                    negExp = false;
-                }
+            } else if (negExp) {
+                negExp = false;
             } else {
                 eexActive = false;
             }
@@ -168,12 +167,11 @@ public final class VoyagerNumberEntry {
             return true;
         }
         if (eexActive) {
-            if (expOnes != 0 || expTens != 0 || negExp) {
+            if (expOnes != 0 || expTens != 0) {
                 expOnes = expTens;
                 expTens = 0;
-                if (expOnes == 0) {
-                    negExp = false;
-                }
+            } else if (negExp) {
+                negExp = false;
             } else {
                 eexActive = false;
             }
@@ -265,6 +263,14 @@ public final class VoyagerNumberEntry {
 
     /** Formats the live mid-entry string (10 LCD slots, decimal and thousands separators attached). */
     public String formatDisplay(boolean commaDecimal) {
+        return formatDisplay(commaDecimal, false);
+    }
+
+    /**
+     * Formats the live mid-entry string (10 LCD slots), optionally omitting the trailing decimal
+     * separator before {@code .} is pressed (CC 16C {@code FLOAT} entry convention).
+     */
+    public String formatDisplay(boolean commaDecimal, boolean dotOnlyAfterDotKey) {
         char decChar = commaDecimal ? ',' : '.';
         char grpChar = commaDecimal ? '.' : ',';
         StringBuilder out = new StringBuilder(14);
@@ -284,7 +290,9 @@ public final class VoyagerNumberEntry {
                 }
             } else {
                 if (i == len - 1) {
-                    out.append(decChar);
+                    if (!dotOnlyAfterDotKey) {
+                        out.append(decChar);
+                    }
                 } else if ((intDigits - 1 - i) % 3 == 0) {
                     out.append(grpChar);
                 }

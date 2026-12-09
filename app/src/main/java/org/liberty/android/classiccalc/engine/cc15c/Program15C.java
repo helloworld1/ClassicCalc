@@ -290,7 +290,7 @@ public final class Program15C {
         }
     }
 
-    /** Formats step {@code 0..448} into the exact 10-slot PRGM LCD string matching {@code NutEmulator}. */
+    /** Formats step {@code 0..448} into the exact 10-slot PRGM LCD string of CC 15C. */
     public static String formatPrgmStep(int step, Instruction inst) {
         if (step <= 0 || inst == null) {
             return "000-      ";

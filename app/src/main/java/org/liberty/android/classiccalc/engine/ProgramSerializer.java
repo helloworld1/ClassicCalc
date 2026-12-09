@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
 import org.liberty.android.classiccalc.engine.cc12cp.Engine12CP;
 import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
+import org.liberty.android.classiccalc.engine.cc16c.Engine16C;
 
 /**
  * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
@@ -259,11 +260,11 @@ public final class ProgramSerializer {
     // -------------------------------------------------------------------------
 
     /**
-     * Exports the current program from a {@link NutEmulator} (CC 16C) without mutating
-     * the live emulator's state.
+     * Exports the current program from an {@link Engine16C} (CC 16C) without mutating the live
+     * engine's state.
      */
-    public static SaveResult saveFromNut(NutEmulator emulator) {
-        return saveFromVoyager(emulator, nutModelToMode(emulator.getModel()));
+    public static SaveResult saveFrom16C(Engine16C engine) {
+        return saveFromVoyager(engine, Mode.CC_16C);
     }
 
     /**
@@ -328,21 +329,21 @@ public final class ProgramSerializer {
     }
 
     /**
-     * Atomically parses, validates, and loads a non-empty {@code .txt} program into a
-     * {@link NutEmulator} (CC 16C).
+     * Atomically parses, validates, and loads a non-empty {@code .txt} program into an
+     * {@link Engine16C} (CC 16C).
      */
-    public static int loadIntoNut(NutEmulator emulator, String text) throws ProgramLoadException {
-        return loadIntoNut(emulator, text, false);
+    public static int loadInto16C(Engine16C engine, String text) throws ProgramLoadException {
+        return loadInto16C(engine, text, false);
     }
 
     /**
-     * Atomically parses, validates, and loads a {@code .txt} program into a {@link NutEmulator}
-     * (CC 16C), replacing the current program while preserving stack, storage, and matrices.
-     * On any error, the emulator state is left completely unchanged.
+     * Atomically parses, validates, and loads a {@code .txt} program into an {@link Engine16C}
+     * (CC 16C), replacing the current program while preserving stack and register pool.
+     * On any error, the engine state is left completely unchanged.
      */
-    public static int loadIntoNut(NutEmulator emulator, String text, boolean allowEmpty)
+    public static int loadInto16C(Engine16C engine, String text, boolean allowEmpty)
             throws ProgramLoadException {
-        return loadIntoVoyager(emulator, nutModelToMode(emulator.getModel()), text, allowEmpty);
+        return loadIntoVoyager(engine, Mode.CC_16C, text, allowEmpty);
     }
 
     /**
@@ -1352,7 +1353,7 @@ public final class ProgramSerializer {
         if (mode == Mode.CC_15C) {
             return new Engine15C(stateFilePath, null);
         }
-        return new NutEmulator(modeToNutModel(mode), stateFilePath, null);
+        return new Engine16C(stateFilePath, null);
     }
 
     private static String pressVoyagerKey(VoyagerEngine engine, int keyCode) {
@@ -1367,20 +1368,6 @@ public final class ProgramSerializer {
             res = pressVoyagerKey(engine, code);
         }
         return res;
-    }
-
-    private static NutEmulator.NutModel modeToNutModel(Mode mode) {
-        if (mode == Mode.CC_16C) {
-            return NutEmulator.NutModel.CC_16C;
-        }
-        throw new IllegalArgumentException("Mode is not backed by NutEmulator: " + mode);
-    }
-
-    private static Mode nutModelToMode(NutEmulator.NutModel model) {
-        if (model == NutEmulator.NutModel.CC_16C) {
-            return Mode.CC_16C;
-        }
-        throw new IllegalArgumentException("Unsupported NutModel: " + model);
     }
 
     private static String togglePrgmVoyager(VoyagerEngine engine, Mode mode) {
