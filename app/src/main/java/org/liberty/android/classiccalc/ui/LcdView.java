@@ -7,7 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Point;
-import android.graphics.Typeface;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -35,6 +35,7 @@ public class LcdView extends View {
     Paint prgmBarPaint;
     String[] indicatorLabels;
     DisplayMetrics displayMetrics;
+    private final LcdSegmentRenderer segmentRenderer = new LcdSegmentRenderer();
     boolean skipNextRunningSleep;
     private boolean blinkHidden = false;
     private boolean blinkScheduled = false;
@@ -77,26 +78,45 @@ public class LcdView extends View {
         while (charIndex < digitsText.length() && digitSlot != 10) {
             char currentChar = digitsText.charAt(charIndex);
             if (currentChar == '.') {
-                canvas.drawText(".", (this.digitSpacingWidth * digitSlot) + this.decimalPointOffsetX, this.decimalPointOffsetY, this.digitPaint);
+                this.segmentRenderer.drawDecimalPoint(
+                        canvas,
+                        (this.digitSpacingWidth * digitSlot) + this.decimalPointOffsetX,
+                        this.decimalPointOffsetY,
+                        this.digitPaint);
                 digitSlot++;
                 charIndex++;
             } else if (currentChar == ';') {
-                canvas.drawText(".", (this.digitSpacingWidth * digitSlot) + this.decimalPointOffsetX, this.decimalPointOffsetY, this.digitPaint);
-                canvas.drawText(";", (this.digitSpacingWidth * digitSlot) + this.commaOffsetX, this.commaOffsetY, this.digitPaint);
+                this.segmentRenderer.drawComma(
+                        canvas,
+                        (this.digitSpacingWidth * digitSlot) + this.commaOffsetX,
+                        this.commaOffsetY,
+                        this.digitPaint);
                 digitSlot++;
                 charIndex++;
             } else {
-                String digitStr = String.valueOf(digitsText.charAt(charIndex));
-                canvas.drawText(digitStr, (this.digitSpacingWidth * digitSlot) + this.digitOriginPoints[0].x, this.digitOriginPoints[0].y, this.digitPaint);
+                this.segmentRenderer.drawChar(
+                        canvas,
+                        currentChar,
+                        (this.digitSpacingWidth * digitSlot) + this.digitOriginPoints[0].x,
+                        this.digitOriginPoints[0].y,
+                        this.digitPaint);
                 charIndex++;
                 if (charIndex < digitsText.length()) {
                     char nextChar = digitsText.charAt(charIndex);
                     if (nextChar == '.') {
-                        canvas.drawText(".", (this.digitSpacingWidth * digitSlot) + this.decimalPointOffsetX, this.decimalPointOffsetY, this.digitPaint);
+                        this.segmentRenderer.drawDecimalPoint(
+                                canvas,
+                                (this.digitSpacingWidth * digitSlot) + this.decimalPointOffsetX,
+                                this.decimalPointOffsetY,
+                                this.digitPaint);
                         digitSlot++;
                         charIndex++;
                     } else if (nextChar == ';') {
-                        canvas.drawText(";", (this.digitSpacingWidth * digitSlot) + this.commaOffsetX, this.commaOffsetY, this.digitPaint);
+                        this.segmentRenderer.drawComma(
+                                canvas,
+                                (this.digitSpacingWidth * digitSlot) + this.commaOffsetX,
+                                this.commaOffsetY,
+                                this.digitPaint);
                         digitSlot++;
                         charIndex++;
                     } else {
@@ -141,15 +161,21 @@ public class LcdView extends View {
         boolean is12CP = this.calculatorActivity.getCalculatorMode() == CalculatorMode.CC_12CP;
         this.portraitVerticalOffset = is12CP ? 5 : 12;
 
-        Typeface lcdFont = Typeface.createFromAsset(getContext().getAssets(), "fonts/calc_font.ttf");
-        this.digitPaint.setTypeface(lcdFont);
-        this.digitPaint.setTextSize(scaleHorizontal(29));
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+        int digitSizePx = scaleHorizontal(29);
+        int undoSizePx = scaleHorizontal(40);
+        this.segmentRenderer.configure(digitSizePx, undoSizePx);
+
+        this.digitPaint.setStyle(Paint.Style.FILL);
+        this.digitPaint.setTextSize(digitSizePx);
         this.digitPaint.setAntiAlias(true);
         this.digitPaint.setColor(Color.rgb(40, 40, 40));
         this.digitPaint.setShadowLayer(2.0f, 1.0f, 1.0f, Color.rgb(100, 100, 100));
 
-        this.prgmBarPaint.setTypeface(lcdFont);
-        this.prgmBarPaint.setTextSize(scaleHorizontal(40));
+        this.prgmBarPaint.setStyle(Paint.Style.FILL);
+        this.prgmBarPaint.setTextSize(undoSizePx);
         this.prgmBarPaint.setAntiAlias(true);
         this.prgmBarPaint.setColor(Color.rgb(40, 40, 40));
 
@@ -375,14 +401,9 @@ public class LcdView extends View {
                 return;
             }
             Log.d("ClassicCalc.LcdView", "Received data: " + digitsText);
-            String formattedDigits = digitsText.replace(',', ';');
-            digitsText = formattedDigits;
-            digitsText = (!formattedDigits.contains("r") || this.calculatorActivity.isRunningProgram())
-                    ? digitsText.replace('R', 'r').replace('G', '9').replace('g', '9')
-                    : digitsText.replace('r', 'R');
-            digitsText = digitsText.replace('U', 'u').replace('I', 'i').replace('N', 'n').replace('C', '[');
-            Log.d("ClassicCalc.LcdView", "Display on LCD: " + digitsText);
             boolean isRunning = this.calculatorActivity.isRunningProgram();
+            digitsText = LcdSegmentRenderer.normalizeDigitsText(digitsText, isRunning);
+            Log.d("ClassicCalc.LcdView", "Display on LCD: " + digitsText);
             drawDigits(canvas);
             if (isRunning) {
                 try {
@@ -403,16 +424,14 @@ public class LcdView extends View {
                 boolean is12CP = this.calculatorActivity.getCalculatorMode() == CalculatorMode.CC_12CP;
                 for (int index = 0; index < 11; index++) {
                     if (indicatorFlags.charAt(index) == '1') {
-                        Paint activePaint;
-                        if (index == 0) {
-                            activePaint = this.digitPaint;
-                        } else if (index == 1 && is12CP) {
-                            activePaint = this.prgmBarPaint;
-                        } else {
-                            activePaint = this.indicatorPaint;
-                        }
                         Point position = this.indicatorPoints[index];
-                        canvas.drawText(this.indicatorLabels[index], position.x, position.y, activePaint);
+                        if (index == 0) {
+                            this.segmentRenderer.drawChar(canvas, '-', position.x, position.y, this.digitPaint);
+                        } else if (index == 1 && is12CP) {
+                            this.segmentRenderer.drawUndoIndicator(canvas, position.x, position.y, this.prgmBarPaint);
+                        } else {
+                            canvas.drawText(this.indicatorLabels[index], position.x, position.y, this.indicatorPaint);
+                        }
                     }
                 }
             }
