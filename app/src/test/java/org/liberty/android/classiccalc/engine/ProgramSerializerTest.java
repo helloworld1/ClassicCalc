@@ -49,16 +49,16 @@ public class ProgramSerializerTest {
         state12cp.delete();
     }
 
-    private static String pressNutKey(VoyagerEngine emu, int keyCode) {
-        emu.keyPressed(keyCode, false);
-        emu.keyPressed(keyCode, true);
-        return emu.executeCalc();
+    private static String pressKey(VoyagerEngine engine, int keyCode) {
+        engine.keyPressed(keyCode, false);
+        engine.keyPressed(keyCode, true);
+        return engine.executeCalc();
     }
 
-    private static String pressNutKeys(VoyagerEngine emu, int... keyCodes) {
+    private static String pressKeys(VoyagerEngine engine, int... keyCodes) {
         String res = "";
         for (int code : keyCodes) {
-            res = pressNutKey(emu, code);
+            res = pressKey(engine, code);
         }
         return res;
     }
@@ -82,19 +82,19 @@ public class ProgramSerializerTest {
         assertEquals(Mode.CC_12CP, ProgramSerializer.parseHeaderMode("; Mode: 12CP\n001- 1\n"));
         assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: 16C\n001- A\n"));
         assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: CC 16C\n001- 11\n"));
-        assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: HP-16C\n001- 11\n"));
+        assertEquals(Mode.CC_16C, ProgramSerializer.parseHeaderMode("; Mode: CC-16C\n001- 11\n"));
         assertNull(ProgramSerializer.parseHeaderMode("; Custom program without mode header\n001- 1\n"));
     }
 
     @Test
     public void test16cLoadExecuteSaveHexKeysAndMnemonics() throws Exception {
-        Engine16C emu16 = new Engine16C(state16c.getAbsolutePath(), null);
-        emu16.resetCalc();
-        emu16.executeCalc();
+        Engine16C engine16 = new Engine16C(state16c.getAbsolutePath(), null);
+        engine16.resetCalc();
+        engine16.executeCalc();
 
         // Store 0xAB in R1 before loading to verify registers survive program load
-        pressNutKeys(emu16, 0, 1, 33, 26); // A B STO 1
-        assertEquals(0, ProgramSerializer.saveFrom16C(emu16).stepCount);
+        pressKeys(engine16, 0, 1, 33, 26); // A B STO 1
+        assertEquals(0, ProgramSerializer.saveFrom16C(engine16).stepCount);
 
         // Program accepting both hex letters (B, F) and row-col code (11 = A):
         // LBL B: STO 0,SL (<< 1), XOR with 0xAF, RTN
@@ -108,21 +108,21 @@ public class ProgramSerializerTest {
                 + "006- 42 10    ; f XOR\n"
                 + "007- 43 21    ; g RTN\n";
 
-        int loaded = ProgramSerializer.loadInto16C(emu16, prog16c);
+        int loaded = ProgramSerializer.loadInto16C(engine16, prog16c);
         assertEquals(7, loaded);
 
         // Verify R1 == 0xAB preserved
-        String raw = pressNutKeys(emu16, 34, 26); // RCL 1
+        String raw = pressKeys(engine16, 34, 26); // RCL 1
         assertTrue("Expected Ab h, got: " + raw, raw.contains("Ab h"));
 
         // Execute GSB B on X = 0x12 -> (0x12 << 1) ^ 0xAF = 0x24 ^ 0xAF = 0x8B, R0 == 0x12
-        raw = pressNutKeys(emu16, 26, 27, 10, 1); // 1 2 GSB B
+        raw = pressKeys(engine16, 26, 27, 10, 1); // 1 2 GSB B
         assertTrue("Expected 8b h, got: " + raw, raw.contains("8b h"));
-        raw = pressNutKeys(emu16, 34, 36); // RCL 0
+        raw = pressKeys(engine16, 34, 36); // RCL 0
         assertTrue("Expected 12 h, got: " + raw, raw.contains("12 h"));
 
         // Export and verify normalized formatting & 16C mnemonics
-        SaveResult saved = ProgramSerializer.saveFrom16C(emu16);
+        SaveResult saved = ProgramSerializer.saveFrom16C(engine16);
         assertEquals(7, saved.stepCount);
         assertTrue(saved.content.startsWith("; Mode: 16C\n"));
         assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; g LBL B"));
@@ -134,15 +134,15 @@ public class ProgramSerializerTest {
         assertTrue("Saved listing:\n" + saved.content, saved.content.contains("; g RTN"));
 
         // Round-trip reload of saved output while calculator is switched to BIN mode
-        pressNutKey(emu16, 15); // BIN (Row 2 Col 6 = Nut key 15)
-        assertEquals(7, ProgramSerializer.loadInto16C(emu16, saved.content));
+        pressKey(engine16, 15); // BIN (Row 2 Col 6 = key index 15)
+        assertEquals(7, ProgramSerializer.loadInto16C(engine16, saved.content));
         // Confirm BIN mode is still active after loadInto16C (RCL 0 = 0x12 = 10010 b)
-        raw = pressNutKeys(emu16, 34, 36); // RCL 0
+        raw = pressKeys(engine16, 34, 36); // RCL 0
         assertTrue("Expected 10010 b in BIN mode, got: " + raw, raw.contains("10010 b"));
 
         // Verify FLOAT mode + comma radix + dot register (.5) + SF + FLOAT . round-trip
-        pressNutKeys(emu16, 31, 34, 27); // f FLOAT 2
-        String swapped = emu16.swapDecimalSep();
+        pressKeys(engine16, 31, 34, 27); // f FLOAT 2
+        String swapped = engine16.swapDecimalSep();
         assertTrue("Expected comma float display, got: " + swapped, swapped.contains(","));
         String floatProg =
                 "; Mode: 16C\n"
@@ -152,28 +152,28 @@ public class ProgramSerializerTest {
                 + "42,45,4\n"
                 + "42,45,48\n"
                 + "43,21\n";
-        assertEquals(6, ProgramSerializer.loadInto16C(emu16, floatProg));
-        SaveResult floatSaved = ProgramSerializer.saveFrom16C(emu16);
+        assertEquals(6, ProgramSerializer.loadInto16C(engine16, floatProg));
+        SaveResult floatSaved = ProgramSerializer.saveFrom16C(engine16);
         assertEquals(6, floatSaved.stepCount);
         assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; g LBL D"));
         assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; STO .5"));
         assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; g SF 3"));
         assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; f FLOAT 4"));
         assertTrue("Float saved:\n" + floatSaved.content, floatSaved.content.contains("; f FLOAT ."));
-        assertEquals(6, ProgramSerializer.loadInto16C(emu16, floatSaved.content));
+        assertEquals(6, ProgramSerializer.loadInto16C(engine16, floatSaved.content));
     }
 
     @Test
     public void test15cLoadExecuteAndSaveWithMnemonics() throws Exception {
-        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
-        emu15.resetCalc();
-        emu15.executeCalc();
+        Engine15C engine15 = new Engine15C(state15c.getAbsolutePath(), null);
+        engine15.resetCalc();
+        engine15.executeCalc();
 
         // Store 99 in R1 before loading to verify registers & stack survive program load
-        pressNutKeys(emu15, 8, 8, 33, 26); // 99 STO 1
-        pressNutKeys(emu15, 26, 36, 25);   // 10 ENTER
+        pressKeys(engine15, 8, 8, 33, 26); // 99 STO 1
+        pressKeys(engine15, 26, 36, 25);   // 10 ENTER
 
-        SaveResult emptySave = ProgramSerializer.saveFrom15C(emu15);
+        SaveResult emptySave = ProgramSerializer.saveFrom15C(engine15);
         assertEquals(0, emptySave.stepCount);
 
         String programTxt =
@@ -184,21 +184,21 @@ public class ProgramSerializerTest {
                 + "004- 40       ; +\n"
                 + "005- 43 32    ; g RTN\n";
 
-        int loaded = ProgramSerializer.loadInto15C(emu15, programTxt);
+        int loaded = ProgramSerializer.loadInto15C(engine15, programTxt);
         assertEquals(5, loaded);
 
         // Verify R1 == 99 was preserved, then run GSB A on input 41 -> 42 and R0 == 41
-        String raw = pressNutKeys(emu15, 34, 26); // RCL 1
+        String raw = pressKeys(engine15, 34, 26); // RCL 1
         assertEquals(99.0, parseDisplayDouble(raw), 1e-6);
 
-        raw = pressNutKeys(emu15, 16, 26, 21, 0); // 4 1 GSB A
+        raw = pressKeys(engine15, 16, 26, 21, 0); // 4 1 GSB A
         assertEquals(42.0, parseDisplayDouble(raw), 1e-6);
 
-        raw = pressNutKeys(emu15, 34, 36); // RCL 0
+        raw = pressKeys(engine15, 34, 36); // RCL 0
         assertEquals(41.0, parseDisplayDouble(raw), 1e-6);
 
         // Save back out and check formatting + mnemonics
-        SaveResult saved = ProgramSerializer.saveFrom15C(emu15);
+        SaveResult saved = ProgramSerializer.saveFrom15C(engine15);
         assertEquals(5, saved.stepCount);
         assertTrue(saved.content.startsWith("; Mode: 15C\n"));
         assertTrue(saved.content.contains("001- 42,21,11"));
@@ -217,8 +217,8 @@ public class ProgramSerializerTest {
                 + "2        ; 2\n"
                 + "20       ; *\n"
                 + "43,32    ; g RTN\n";
-        assertEquals(5, ProgramSerializer.loadInto15C(emu15, dotProgram));
-        SaveResult dotSaved = ProgramSerializer.saveFrom15C(emu15);
+        assertEquals(5, ProgramSerializer.loadInto15C(engine15, dotProgram));
+        SaveResult dotSaved = ProgramSerializer.saveFrom15C(engine15);
         assertEquals(5, dotSaved.stepCount);
         assertTrue(dotSaved.content.contains("42,21,.0"));
         assertTrue(dotSaved.content.contains("; f LBL .0"));
@@ -226,24 +226,24 @@ public class ProgramSerializerTest {
         assertTrue(dotSaved.content.contains("; STO .5"));
 
         // Run GSB .0 on 12 -> 24 and R.5 == 12
-        raw = pressNutKeys(emu15, 26, 27, 21, 37, 36); // 1 2 GSB . 0
+        raw = pressKeys(engine15, 26, 27, 21, 37, 36); // 1 2 GSB . 0
         assertEquals(24.0, parseDisplayDouble(raw), 1e-6);
-        raw = pressNutKeys(emu15, 34, 37, 17); // RCL . 5
+        raw = pressKeys(engine15, 34, 37, 17); // RCL . 5
         assertEquals(12.0, parseDisplayDouble(raw), 1e-6);
     }
 
     @Test
     public void test12cForwardGtoCommaDecimalAndRoundTrip() throws Exception {
-        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
-        emu12.resetCalc();
-        emu12.executeCalc();
+        Engine12C engine12 = new Engine12C(state12c.getAbsolutePath(), null);
+        engine12.resetCalc();
+        engine12.executeCalc();
 
         // Empty 12C has 0 user steps (all default 43,33,00 filler trimmed)
-        assertEquals(0, ProgramSerializer.saveFrom12C(emu12).stepCount);
+        assertEquals(0, ProgramSerializer.saveFrom12C(engine12).stepCount);
 
         // Enable European comma decimal separator and store 7 in R2
-        pressNutKeys(emu12, 6, 33, 27); // 7 STO 2
-        String swapped = emu12.swapDecimalSep();
+        pressKeys(engine12, 6, 33, 27); // 7 STO 2
+        String swapped = engine12.swapDecimalSep();
         assertTrue(swapped.contains("7,00"));
 
         // Program: if X == 0 jump to 05 (return 10), else multiply by 3 and halt
@@ -258,29 +258,29 @@ public class ProgramSerializerTest {
                 + "06- 1        ; 1\n"
                 + "07- 0        ; 0\n";
 
-        int count = ProgramSerializer.loadInto12C(emu12, prog12c);
+        int count = ProgramSerializer.loadInto12C(engine12, prog12c);
         assertEquals(7, count);
 
         // Verify comma decimal separator & R2 == 7 were preserved
-        String raw = pressNutKeys(emu12, 34, 27); // RCL 2
+        String raw = pressKeys(engine12, 34, 27); // RCL 2
         assertTrue(raw.contains("7,00"));
 
         // Run with X = 5 -> 15
-        raw = pressNutKeys(emu12, 17, 20); // 5 R/S
+        raw = pressKeys(engine12, 17, 20); // 5 R/S
         assertTrue(raw.contains("15,00"));
 
         // Run with X = 0 -> 10
-        raw = pressNutKeys(emu12, 36, 20); // 0 R/S
+        raw = pressKeys(engine12, 36, 20); // 0 R/S
         assertTrue(raw.contains("10,00"));
 
-        SaveResult saved = ProgramSerializer.saveFrom12C(emu12);
+        SaveResult saved = ProgramSerializer.saveFrom12C(engine12);
         assertEquals(7, saved.stepCount);
         assertTrue(saved.content.startsWith("; Mode: 12C\n"));
         assertTrue(saved.content.contains("02- 43,33,06"));
         assertTrue(saved.content.contains("; g GTO 06"));
 
         // Re-load saved output directly (round-trip)
-        assertEquals(7, ProgramSerializer.loadInto12C(emu12, saved.content));
+        assertEquals(7, ProgramSerializer.loadInto12C(engine12, saved.content));
     }
 
     @Test
@@ -292,7 +292,7 @@ public class ProgramSerializerTest {
         assertEquals(0, ProgramSerializer.saveFrom12CP(engine).stepCount);
 
         // Store 50 in R1
-        pressNutKeys(engine, 17, 36, 33, 26); // 5 0 STO 1
+        pressKeys(engine, 17, 36, 33, 26); // 5 0 STO 1
 
         String prog12cp =
                 "; Mode: 12CP\n"
@@ -314,7 +314,7 @@ public class ProgramSerializerTest {
         liveEngine.restoreCalcData();
 
         // R1 == 50 preserved
-        String raw = pressNutKeys(liveEngine, 34, 26); // RCL 1
+        String raw = pressKeys(liveEngine, 34, 26); // RCL 1
         assertEquals(50.0, parseDisplayDouble(raw), 1e-6);
 
         SaveResult saved = ProgramSerializer.saveFrom12CP(liveEngine);
@@ -327,13 +327,13 @@ public class ProgramSerializerTest {
         assertTrue(saved.content.contains("; g x^2"));
 
         // Run on X = 6 -> 6^2 = 36, and R.5 == 6
-        raw = pressNutKeys(liveEngine, 18, 20); // 6 R/S
+        raw = pressKeys(liveEngine, 18, 20); // 6 R/S
         assertEquals(36.0, parseDisplayDouble(raw), 1e-6);
-        raw = pressNutKeys(liveEngine, 34, 37, 17); // RCL . 5
+        raw = pressKeys(liveEngine, 34, 37, 17); // RCL . 5
         assertEquals(6.0, parseDisplayDouble(raw), 1e-6);
 
         // Also test X = 0 branch -> jumps to step 006 and returns 9
-        raw = pressNutKeys(liveEngine, 36, 20); // 0 R/S
+        raw = pressKeys(liveEngine, 36, 20); // 0 R/S
         assertEquals(9.0, parseDisplayDouble(raw), 1e-6);
 
         // Round-trip reload
@@ -348,22 +348,22 @@ public class ProgramSerializerTest {
         assertTrue(regSaved.content.contains("; STO 2"));
         assertTrue(regSaved.content.contains("002- 44 40 2"));
         assertTrue(regSaved.content.contains("; STO + 2"));
-        raw = pressNutKeys(liveEngine, 6, 20); // 7 R/S -> R2 = 7 + 7 = 14
+        raw = pressKeys(liveEngine, 6, 20); // 7 R/S -> R2 = 7 + 7 = 14
         assertEquals(14.0, parseDisplayDouble(raw), 1e-6);
     }
 
     @Test
     public void testAtomicErrorHandlingLeavesExistingProgramIntact() throws Exception {
-        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
-        emu15.resetCalc();
-        emu15.executeCalc();
+        Engine15C engine15 = new Engine15C(state15c.getAbsolutePath(), null);
+        engine15.resetCalc();
+        engine15.executeCalc();
 
         String validProg = "001- 36 ; ENTER\n002- 40 ; +\n";
-        assertEquals(2, ProgramSerializer.loadInto15C(emu15, validProg));
+        assertEquals(2, ProgramSerializer.loadInto15C(engine15, validProg));
 
         // 1. Non-programmable ON key (41) on line 2
         try {
-            ProgramSerializer.loadInto15C(emu15, "001- 1\n002- 41\n");
+            ProgramSerializer.loadInto15C(engine15, "001- 1\n002- 41\n");
             fail("Expected ProgramLoadException for keycode 41");
         } catch (ProgramLoadException e) {
             assertEquals(2, e.lineNumber);
@@ -371,7 +371,7 @@ public class ProgramSerializerTest {
 
         // 2. Incomplete prefix instruction (lone STO = 44) on line 1
         try {
-            ProgramSerializer.loadInto15C(emu15, "001- 44\n");
+            ProgramSerializer.loadInto15C(engine15, "001- 44\n");
             fail("Expected ProgramLoadException for incomplete STO");
         } catch (ProgramLoadException e) {
             assertEquals(1, e.lineNumber);
@@ -379,40 +379,40 @@ public class ProgramSerializerTest {
 
         // 3. Invalid token on line 3
         try {
-            ProgramSerializer.loadInto15C(emu15, "; comment\n001- 2\n002- ABC\n");
+            ProgramSerializer.loadInto15C(engine15, "; comment\n001- 2\n002- ABC\n");
             fail("Expected ProgramLoadException for invalid token");
         } catch (ProgramLoadException e) {
             assertEquals(3, e.lineNumber);
         }
 
         // Verify original 2-step program (ENTER, +) is still intact: 15 -> 30
-        SaveResult stillIntact = ProgramSerializer.saveFrom15C(emu15);
+        SaveResult stillIntact = ProgramSerializer.saveFrom15C(engine15);
         assertEquals(2, stillIntact.stepCount);
-        String raw = pressNutKeys(emu15, 26, 17, 20); // 1 5 R/S
+        String raw = pressKeys(engine15, 26, 17, 20); // 1 5 R/S
         assertEquals(30.0, parseDisplayDouble(raw), 1e-6);
     }
 
     @Test
     public void testClearProgramViaAllowEmptyPreservesRegisters() throws Exception {
         // 15C: load program, store R3 = 77, then clear via allowEmpty = true
-        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
-        emu15.resetCalc();
-        emu15.executeCalc();
-        pressNutKeys(emu15, 6, 6, 33, 28); // 77 STO 3
-        assertEquals(2, ProgramSerializer.loadInto15C(emu15, "001- 36\n002- 40\n"));
-        assertEquals(0, ProgramSerializer.loadInto15C(emu15, "; Mode: 15C\n", true));
-        assertEquals(0, ProgramSerializer.saveFrom15C(emu15).stepCount);
-        assertEquals(77.0, parseDisplayDouble(pressNutKeys(emu15, 34, 28)), 1e-6);
+        Engine15C engine15 = new Engine15C(state15c.getAbsolutePath(), null);
+        engine15.resetCalc();
+        engine15.executeCalc();
+        pressKeys(engine15, 6, 6, 33, 28); // 77 STO 3
+        assertEquals(2, ProgramSerializer.loadInto15C(engine15, "001- 36\n002- 40\n"));
+        assertEquals(0, ProgramSerializer.loadInto15C(engine15, "; Mode: 15C\n", true));
+        assertEquals(0, ProgramSerializer.saveFrom15C(engine15).stepCount);
+        assertEquals(77.0, parseDisplayDouble(pressKeys(engine15, 34, 28)), 1e-6);
 
         // 12CP: load program, store R3 = 88, then clear via allowEmpty = true
         Engine12CP engine = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine.resetCalc();
         engine.executeCalc();
-        pressNutKeys(engine, 7, 7, 33, 28); // 88 STO 3
+        pressKeys(engine, 7, 7, 33, 28); // 88 STO 3
         assertEquals(2, ProgramSerializer.loadInto12CP(engine, "001- 36\n002- 40\n"));
         assertEquals(0, ProgramSerializer.loadInto12CP(engine, "; Mode: 12CP\n", true));
         assertEquals(0, ProgramSerializer.saveFrom12CP(engine).stepCount);
-        assertEquals(88.0, parseDisplayDouble(pressNutKeys(engine, 34, 28)), 1e-6);
+        assertEquals(88.0, parseDisplayDouble(pressKeys(engine, 34, 28)), 1e-6);
     }
 
     @Test
@@ -429,29 +429,29 @@ public class ProgramSerializerTest {
                         "; Mode: 12C\n00-\n01- 36 ; ENTER\n40 ; +\n03: 43,33,00\n"));
 
         // Persist initial state with R1 = 42 across 12C, 12CP, and 15C
-        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
-        emu12.resetCalc();
-        emu12.executeCalc();
-        pressNutKeys(emu12, 16, 27, 33, 26); // 42 STO 1
-        emu12.saveCalcData();
+        Engine12C engine12 = new Engine12C(state12c.getAbsolutePath(), null);
+        engine12.resetCalc();
+        engine12.executeCalc();
+        pressKeys(engine12, 16, 27, 33, 26); // 42 STO 1
+        engine12.saveCalcData();
 
         Engine12CP engine12cp = new Engine12CP(state12cp.getAbsolutePath(), null);
         engine12cp.resetCalc();
         engine12cp.executeCalc();
-        pressNutKeys(engine12cp, 16, 27, 33, 26); // 42 STO 1
+        pressKeys(engine12cp, 16, 27, 33, 26); // 42 STO 1
         engine12cp.saveCalcData();
 
-        Engine15C emu15 = new Engine15C(state15c.getAbsolutePath(), null);
-        emu15.resetCalc();
-        emu15.executeCalc();
-        pressNutKeys(emu15, 16, 27, 33, 26); // 42 STO 1
-        emu15.saveCalcData();
+        Engine15C engine15 = new Engine15C(state15c.getAbsolutePath(), null);
+        engine15.resetCalc();
+        engine15.executeCalc();
+        pressKeys(engine15, 16, 27, 33, 26); // 42 STO 1
+        engine15.saveCalcData();
 
-        Engine16C emu16 = new Engine16C(state16c.getAbsolutePath(), null);
-        emu16.resetCalc();
-        emu16.executeCalc();
-        pressNutKeys(emu16, 16, 27, 33, 26); // 0x42 STO 1
-        emu16.saveCalcData();
+        Engine16C engine16 = new Engine16C(state16c.getAbsolutePath(), null);
+        engine16.resetCalc();
+        engine16.executeCalc();
+        pressKeys(engine16, 16, 27, 33, 26); // 0x42 STO 1
+        engine16.saveCalcData();
 
         String doubleProg = "36 ; ENTER\n40 ; +\n";
         for (Mode mode : Mode.values()) {
@@ -485,36 +485,36 @@ public class ProgramSerializerTest {
         }
 
         // Verify R1 == 42 survived state-file program writes on all 3 engines
-        emu12.restoreCalcData();
-        assertEquals(42.0, parseDisplayDouble(pressNutKeys(emu12, 34, 26)), 1e-6);
+        engine12.restoreCalcData();
+        assertEquals(42.0, parseDisplayDouble(pressKeys(engine12, 34, 26)), 1e-6);
 
         engine12cp.restoreCalcData();
-        assertEquals(42.0, parseDisplayDouble(pressNutKeys(engine12cp, 34, 26)), 1e-6);
+        assertEquals(42.0, parseDisplayDouble(pressKeys(engine12cp, 34, 26)), 1e-6);
 
-        emu15.restoreCalcData();
-        assertEquals(42.0, parseDisplayDouble(pressNutKeys(emu15, 34, 26)), 1e-6);
+        engine15.restoreCalcData();
+        assertEquals(42.0, parseDisplayDouble(pressKeys(engine15, 34, 26)), 1e-6);
 
-        emu16.restoreCalcData();
-        assertTrue(pressNutKeys(emu16, 34, 26).contains("42 h"));
+        engine16.restoreCalcData();
+        assertTrue(pressKeys(engine16, 34, 26).contains("42 h"));
     }
 
     @Test
     public void testFlexibleGtoTargetExpansionAndBounds() throws Exception {
         // 1-digit and 3-digit GTO targets load into 12C (up to 99)
-        Engine12C emu12 = new Engine12C(state12c.getAbsolutePath(), null);
-        emu12.resetCalc();
-        emu12.executeCalc();
+        Engine12C engine12 = new Engine12C(state12c.getAbsolutePath(), null);
+        engine12.resetCalc();
+        engine12.executeCalc();
         String gto12c =
                 "01- 43,35\n"
                 + "02- 43,33,5\n"     // 1-digit target
                 + "03- 2\n"
                 + "04- 43,33,000\n"   // 3-digit 12CP-style target
                 + "05- 8\n";
-        assertEquals(5, ProgramSerializer.loadInto12C(emu12, gto12c));
-        assertEquals(8.0, parseDisplayDouble(pressNutKeys(emu12, 36, 20)), 1e-6); // 0 R/S -> 8
+        assertEquals(5, ProgramSerializer.loadInto12C(engine12, gto12c));
+        assertEquals(8.0, parseDisplayDouble(pressKeys(engine12, 36, 20)), 1e-6); // 0 R/S -> 8
 
         try {
-            ProgramSerializer.loadInto12C(emu12, "01- 43,33,100\n");
+            ProgramSerializer.loadInto12C(engine12, "01- 43,33,100\n");
             fail("Expected ProgramLoadException for GTO > 99 on 12C");
         } catch (ProgramLoadException e) {
             assertEquals(1, e.lineNumber);
@@ -531,7 +531,7 @@ public class ProgramSerializerTest {
                 + "004- 43,33,00\n"   // 2-digit 12C-style target
                 + "005- 9\n";
         assertEquals(5, ProgramSerializer.loadInto12CP(engine, gto12cp));
-        assertEquals(9.0, parseDisplayDouble(pressNutKeys(engine, 36, 20)), 1e-6); // 0 R/S -> 9
+        assertEquals(9.0, parseDisplayDouble(pressKeys(engine, 36, 20)), 1e-6); // 0 R/S -> 9
 
         try {
             ProgramSerializer.loadInto12CP(engine, "001- 43,33,400\n");

@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import org.liberty.android.classiccalc.engine.voyager.CalcErrorException;
-import org.liberty.android.classiccalc.engine.voyager.NutBcdDecoder;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd56Codec;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerNumberEntry;
@@ -519,14 +519,14 @@ public final class State16C {
         for (int i = 0; i < 14; i++) {
             word |= ((long) (poolNibbles[base + i] & 0xf)) << (i * 4);
         }
-        return NutBcdDecoder.decodeBcd56(word);
+        return VoyagerBcd56Codec.decodeBcd56(word);
     }
 
     public void writeFloatReg(int regIdx, VoyagerBcd val) {
         if (regIdx < 0 || regIdx >= getAvailableDataRegisters()) {
             throw new CalcErrorException(3);
         }
-        long word = NutBcdDecoder.encodeBcd56(val);
+        long word = VoyagerBcd56Codec.encodeBcd56(val);
         int base = regIdx * 14;
         for (int i = 0; i < 14; i++) {
             poolNibbles[base + i] = (byte) ((word >>> (i * 4)) & 0xfL);
@@ -796,8 +796,8 @@ public final class State16C {
         if (VoyagerStateCodec.isVygrState(data)) {
             return importVygrBytes(data);
         }
-        if (NutBcdDecoder.isLegacyNutState(data)) {
-            return importLegacyNutBytes(data);
+        if (VoyagerBcd56Codec.isLegacyState2048(data)) {
+            return importLegacy2048Bytes(data);
         }
         return false;
     }
@@ -863,8 +863,8 @@ public final class State16C {
         }
     }
 
-    /** Losslessly imports legacy 2,048-byte {@code calc16} Nut continuous RAM snapshots. */
-    private boolean importLegacyNutBytes(byte[] data) {
+    /** Losslessly imports legacy 2,048-byte {@code calc16} continuous-memory snapshots. */
+    private boolean importLegacy2048Bytes(byte[] data) {
         reset();
         ByteBuffer bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
 
@@ -915,12 +915,12 @@ public final class State16C {
         long rawI = bb.getLong(0x7d0);
 
         if (floatMode) {
-            fltX = NutBcdDecoder.decodeBcd56(rawX);
-            fltY = NutBcdDecoder.decodeBcd56(rawY);
-            fltZ = NutBcdDecoder.decodeBcd56(rawZ);
-            fltT = NutBcdDecoder.decodeBcd56(rawT);
-            fltLstX = NutBcdDecoder.decodeBcd56(rawLstX);
-            fltI = NutBcdDecoder.decodeBcd56(rawI);
+            fltX = VoyagerBcd56Codec.decodeBcd56(rawX);
+            fltY = VoyagerBcd56Codec.decodeBcd56(rawY);
+            fltZ = VoyagerBcd56Codec.decodeBcd56(rawZ);
+            fltT = VoyagerBcd56Codec.decodeBcd56(rawT);
+            fltLstX = VoyagerBcd56Codec.decodeBcd56(rawLstX);
+            fltI = VoyagerBcd56Codec.decodeBcd56(rawI);
             intX = rawX & 0x00ff_ffff_ffff_ffffL;
             intY = rawY & 0x00ff_ffff_ffff_ffffL;
             intZ = rawZ & 0x00ff_ffff_ffff_ffffL;
@@ -938,12 +938,12 @@ public final class State16C {
             long w7d8 = bb.getLong(0x7d8);
             intILow = (rawI & 0x00ff_ffff_ffff_ffffL) | (((w7d8 >>> 12) & 0xffL) << 56);
             intITop4 = (int) ((w7d8 >>> 20) & 0xfL);
-            fltX = NutBcdDecoder.decodeBcd56(rawX);
-            fltY = NutBcdDecoder.decodeBcd56(rawY);
-            fltZ = NutBcdDecoder.decodeBcd56(rawZ);
-            fltT = NutBcdDecoder.decodeBcd56(rawT);
-            fltLstX = NutBcdDecoder.decodeBcd56(rawLstX);
-            fltI = NutBcdDecoder.decodeBcd56(rawI);
+            fltX = VoyagerBcd56Codec.decodeBcd56(rawX);
+            fltY = VoyagerBcd56Codec.decodeBcd56(rawY);
+            fltZ = VoyagerBcd56Codec.decodeBcd56(rawZ);
+            fltT = VoyagerBcd56Codec.decodeBcd56(rawT);
+            fltLstX = VoyagerBcd56Codec.decodeBcd56(rawLstX);
+            fltI = VoyagerBcd56Codec.decodeBcd56(rawI);
         }
 
         // 406-nibble shared pool at 0x6e8 .. 0x7c8

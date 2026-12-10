@@ -79,7 +79,7 @@ public final class Program15C {
         }
     }
 
-    // Legacy 1-byte -> keyIndex tables matching Nut calc15 layout
+    // Legacy 1-byte -> keyIndex tables matching legacy calc15 layout
     private static final int[] LEGACY_UNSHIFTED_0XC0 = {
         37, 25, 20, 5, 22, 23, 15, 12, 13, 14, 0, 1, 2, 3, 4
     }; // 0xc0..0xce

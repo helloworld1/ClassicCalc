@@ -3,7 +3,7 @@ package org.liberty.android.classiccalc.engine.cc16c;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
-import org.liberty.android.classiccalc.engine.voyager.NutBcdDecoder;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd56Codec;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
 
@@ -138,12 +138,12 @@ public final class Float16C {
             overflow = r.overflowed;
         }
 
-        s.fltLstX = NutBcdDecoder.decodeBcd56(s.intX);
+        s.fltLstX = VoyagerBcd56Codec.decodeBcd56(s.intX);
         s.fltX = converted;
-        s.fltY = NutBcdDecoder.decodeBcd56(s.intZ);
-        s.fltZ = NutBcdDecoder.decodeBcd56(s.intT);
+        s.fltY = VoyagerBcd56Codec.decodeBcd56(s.intZ);
+        s.fltZ = VoyagerBcd56Codec.decodeBcd56(s.intT);
         s.fltT = s.fltZ;
-        s.fltI = NutBcdDecoder.decodeBcd56(s.intILow);
+        s.fltI = VoyagerBcd56Codec.decodeBcd56(s.intILow);
 
         s.floatMode = true;
         s.floatSciMode = sciMode;
@@ -188,12 +188,12 @@ public final class Float16C {
         }
 
         // Hardware lifts raw Y -> Z -> T and writes (Y_mant, X_exp2) while preserving raw I/LSTx
-        s.intLstX = NutBcdDecoder.encodeBcd56(s.fltLstX);
-        s.intT = NutBcdDecoder.encodeBcd56(s.fltZ);
-        s.intZ = NutBcdDecoder.encodeBcd56(s.fltY);
+        s.intLstX = VoyagerBcd56Codec.encodeBcd56(s.fltLstX);
+        s.intT = VoyagerBcd56Codec.encodeBcd56(s.fltZ);
+        s.intZ = VoyagerBcd56Codec.encodeBcd56(s.fltY);
         s.intY = mantOut;
         s.intX = exp2Out;
-        s.intILow = NutBcdDecoder.encodeBcd56(s.fltI);
+        s.intILow = VoyagerBcd56Codec.encodeBcd56(s.fltI);
         s.intITop4 = 0;
 
         s.floatMode = false;

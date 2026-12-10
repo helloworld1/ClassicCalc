@@ -19,7 +19,7 @@ import static org.liberty.android.classiccalc.engine.cc16c.Engine16C.*;
  * Comprehensive pure-Java unit test suite for {@link Engine16C} covering 1..64-bit bases,
  * {@code 1'S}/{@code 2'S}/{@code UNSGN} complements, windowing, full integer and double-precision
  * ALU, bitwise/shift/rotate/mask/bit ops, shared 406-nibble pool re-slicing, {@code FLOAT} mode
- * and {@code Integer <-> FLOAT} conversions, hold previews, native-speed {@code R/S} with
+ * and {@code Integer <-> FLOAT} conversions, hold previews, full-speed {@code R/S} with
  * {@code " RUNNIN9  "} / interruptible {@code g PSE}, and {@code "VYGR"} persistence.
  */
 public class Engine16CTest {

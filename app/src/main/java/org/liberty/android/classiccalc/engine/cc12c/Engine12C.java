@@ -1036,7 +1036,7 @@ public final class Engine12C extends AbstractVoyagerEngine {
     }
 
     // -------------------------------------------------------------------------
-    // RUN Program Loop Execution (Native Speed + >100ms "running" + PSE)
+    // RUN Program Loop Execution (Full Java Speed + >100ms "running" + PSE)
     // -------------------------------------------------------------------------
 
     private void executeProgramLoop() {

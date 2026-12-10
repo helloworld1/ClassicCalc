@@ -3,7 +3,7 @@ package org.liberty.android.classiccalc.engine.cc12c;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-import org.liberty.android.classiccalc.engine.voyager.NutBcdDecoder;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd56Codec;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerNumberEntry;
@@ -325,7 +325,7 @@ public final class State12C implements FinancialState12C {
     }
 
     // -------------------------------------------------------------------------
-    // Versioned Pure-Java Binary State ("VYGR") + Legacy Nut State Importer
+    // Versioned Pure-Java Binary State ("VYGR") + Legacy State Importer
     // -------------------------------------------------------------------------
 
     public byte[] exportBytes() {
@@ -377,8 +377,8 @@ public final class State12C implements FinancialState12C {
         if (VoyagerStateCodec.isVygrState(data)) {
             return importVygrBytes(data);
         }
-        if (NutBcdDecoder.isLegacyNutState(data)) {
-            return importLegacyNutBytes(data);
+        if (VoyagerBcd56Codec.isLegacyState2048(data)) {
+            return importLegacy2048Bytes(data);
         }
         return false;
     }
@@ -428,26 +428,26 @@ public final class State12C implements FinancialState12C {
     }
 
     /** Imports stack, registers, TVM, {@code Nj}, status flags, PC, and program steps from legacy 2,048-byte {@code calc}. */
-    private boolean importLegacyNutBytes(byte[] data) {
+    private boolean importLegacy2048Bytes(byte[] data) {
         reset();
         ByteBuffer bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
 
-        stack.x = NutBcdDecoder.decodeBcd56(bb.getLong(0x020));
-        stack.y = NutBcdDecoder.decodeBcd56(bb.getLong(0x068));
-        stack.z = NutBcdDecoder.decodeBcd56(bb.getLong(0x070));
-        stack.t = NutBcdDecoder.decodeBcd56(bb.getLong(0x078));
-        stack.lstX = NutBcdDecoder.decodeBcd56(bb.getLong(0x738));
+        stack.x = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x020));
+        stack.y = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x068));
+        stack.z = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x070));
+        stack.t = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x078));
+        stack.lstX = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x738));
 
-        tvmFv = NutBcdDecoder.decodeBcd56(bb.getLong(0x740));
-        tvmPmt = NutBcdDecoder.decodeBcd56(bb.getLong(0x748));
-        tvmPv = NutBcdDecoder.decodeBcd56(bb.getLong(0x750));
-        tvmI = NutBcdDecoder.decodeBcd56(bb.getLong(0x758));
-        tvmN = NutBcdDecoder.decodeBcd56(bb.getLong(0x760));
+        tvmFv = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x740));
+        tvmPmt = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x748));
+        tvmPv = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x750));
+        tvmI = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x758));
+        tvmN = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x760));
 
         // Registers: R0 = 0x718, R1..R6 = 0x6e8..0x710
-        regs[0] = NutBcdDecoder.decodeBcd56(bb.getLong(0x718));
+        regs[0] = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x718));
         for (int r = 1; r <= 6; r++) {
-            regs[r] = NutBcdDecoder.decodeBcd56(bb.getLong(0x6e8 + (r - 1) * 8));
+            regs[r] = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x6e8 + (r - 1) * 8));
         }
 
         // Partition & PC at 0x7d8
@@ -458,7 +458,7 @@ public final class State12C implements FinancialState12C {
 
         // Unconverted registers R7..R(availRegs-1) live at 0x768 + (r - 7)*8
         for (int r = 7; r < availRegs; r++) {
-            regs[r] = NutBcdDecoder.decodeBcd56(bb.getLong(0x768 + (r - 7) * 8));
+            regs[r] = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x768 + (r - 7) * 8));
         }
 
         // Program steps: Step 1 = 0x7d8 byte 6; Steps 2..8 = 0x7d0 bytes 0..6; Steps 9..99 = 0x7c8 down to 0x768

@@ -158,16 +158,12 @@ public class Calculator extends Activity {
         return engine;
     }
 
-    private void ensureActiveModeBridge() {
-        ensureVoyagerLoaded(this.calculatorMode);
+    private VoyagerEngine ensureActiveEngine() {
+        return ensureVoyagerLoaded(this.calculatorMode);
     }
 
     public CalculatorMode getCalculatorMode() {
         return this.calculatorMode;
-    }
-
-    public int handleKeybufferFromNative(int command) {
-        return handleKeybuffer(command);
     }
 
     // Handles key buffer callbacks from the active VoyagerEngine
@@ -212,58 +208,42 @@ public class Calculator extends Activity {
         }
     }
 
-    public void updateLcdFromNative(String lcdText) {
-        updateLcd(lcdText);
-    }
-
     // Posts LCD updates from the active VoyagerEngine to the UI thread
     private void updateLcd(String lcdText) {
         Handler handler = this.lcdUpdateHandler;
         handler.sendMessage(Message.obtain(handler, 1, lcdText));
     }
 
-    public String ExecuteCalcCC15c() {
-        return ensureVoyagerLoaded(CalculatorMode.CC_12C).executeCalc();
-    }
-
     String executeCalcCycle() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).executeCalc();
+        return ensureActiveEngine().executeCalc();
     }
 
     void keyPressed(int keyCode, boolean isKeyUp) {
-        ensureActiveModeBridge();
-        ensureVoyagerLoaded(this.calculatorMode).keyPressed(keyCode, isKeyUp);
+        ensureActiveEngine().keyPressed(keyCode, isKeyUp);
     }
 
     String getActiveStatusIndicators() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).getStatusIndicators();
+        return ensureActiveEngine().getStatusIndicators();
     }
 
     boolean isActiveDisplayBlinking() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).isDisplayBlinking();
+        return ensureActiveEngine().isDisplayBlinking();
     }
 
     String resetActiveCalc() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).resetCalc();
+        return ensureActiveEngine().resetCalc();
     }
 
     String restoreActiveCalcData() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).restoreCalcData();
+        return ensureActiveEngine().restoreCalcData();
     }
 
     int saveActiveCalcData() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).saveCalcData();
+        return ensureActiveEngine().saveCalcData();
     }
 
     String swapActiveDecimalSep() {
-        ensureActiveModeBridge();
-        return ensureVoyagerLoaded(this.calculatorMode).swapDecimalSep();
+        return ensureActiveEngine().swapDecimalSep();
     }
 
     private void swapDecimalSepForMode(CalculatorMode mode) {
@@ -455,7 +435,7 @@ public class Calculator extends Activity {
         super.onCreate(savedInstanceState);
         SharedPreferences preferences = getSharedPreferences(SettingsActivity.PREFS_NAME, 0);
         this.calculatorMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
-        ensureActiveModeBridge();
+        ensureActiveEngine();
         this.isSoundEnabled = preferences.getBoolean("Sound", false);
         this.vibrationLevel = SettingsActivity.readVibrationLevel(preferences);
         this.keyTriggerMode = SettingsActivity.readKeyTriggerMode(preferences);
@@ -553,7 +533,7 @@ public class Calculator extends Activity {
         CalculatorMode savedMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
         if (savedMode != this.calculatorMode) {
             this.calculatorMode = savedMode;
-            ensureActiveModeBridge();
+            ensureActiveEngine();
             if (this.keypadInput != null) {
                 this.keypadInput.updateLayoutDimensions();
                 this.keypadInput.initializeKeyBounds();

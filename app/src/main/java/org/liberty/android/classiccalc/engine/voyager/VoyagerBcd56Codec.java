@@ -4,28 +4,32 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Decodes legacy 2,048-byte Nut continuous RAM state snapshots into {@link VoyagerBcd} values
- * for automatic upgrade migration across Voyager calculator modes.
+ * Encodes and decodes 56-bit Voyager BCD register words and imports legacy 2,048-byte
+ * continuous-memory state snapshots into {@link VoyagerBcd} values for automatic upgrade
+ * migration across Voyager calculator modes.
  */
-public final class NutBcdDecoder {
+public final class VoyagerBcd56Codec {
 
-    public static final int NUT_STATE_SIZE = 0x800;
-    public static final int NUT_MAGIC_OFFSET = 0x7f0;
-    public static final long NUT_MAGIC_VALUE = 0x12bc67d9fe3954afL;
+    public static final int LEGACY_STATE_SIZE = 0x800;
+    public static final int LEGACY_MAGIC_OFFSET = 0x7f0;
+    public static final long LEGACY_MAGIC_VALUE = 0x12bc67d9fe3954afL;
 
-    private NutBcdDecoder() {}
+    private VoyagerBcd56Codec() {}
 
-    /** Returns {@code true} if {@code data} has the 2,048-byte Nut continuous RAM layout and magic. */
-    public static boolean isLegacyNutState(byte[] data) {
-        if (data == null || data.length != NUT_STATE_SIZE) {
+    /**
+     * Returns {@code true} if {@code data} has the 2,048-byte legacy continuous-memory layout and
+     * magic marker.
+     */
+    public static boolean isLegacyState2048(byte[] data) {
+        if (data == null || data.length != LEGACY_STATE_SIZE) {
             return false;
         }
         ByteBuffer bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        return bb.getLong(NUT_MAGIC_OFFSET) == NUT_MAGIC_VALUE;
+        return bb.getLong(LEGACY_MAGIC_OFFSET) == LEGACY_MAGIC_VALUE;
     }
 
     /**
-     * Decodes a 56-bit Nut BCD register word ({@code [sign:4][mantissa10:40][exp10sComp:12]})
+     * Decodes a 56-bit Voyager BCD register word ({@code [sign:4][mantissa10:40][exp10sComp:12]})
      * into a normalized {@link VoyagerBcd}. Returns {@link VoyagerBcd#ZERO} on non-BCD words.
      */
     public static VoyagerBcd decodeBcd56(long word) {
@@ -55,7 +59,10 @@ public final class NutBcdDecoder {
         return VoyagerBcd.ofRaw(negative, mantissa, exponent);
     }
 
-    /** Encodes a {@link VoyagerBcd} into a 56-bit Nut BCD word ({@code [sign:4][mantissa10:40][exp10sComp:12]}). */
+    /**
+     * Encodes a {@link VoyagerBcd} into a 56-bit Voyager BCD word
+     * ({@code [sign:4][mantissa10:40][exp10sComp:12]}).
+     */
     public static long encodeBcd56(VoyagerBcd v) {
         if (v == null || v.isZero()) {
             return 0L;

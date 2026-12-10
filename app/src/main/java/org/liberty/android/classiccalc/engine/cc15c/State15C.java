@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.liberty.android.classiccalc.engine.voyager.CalcErrorException;
-import org.liberty.android.classiccalc.engine.voyager.NutBcdDecoder;
+import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd56Codec;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerNumberEntry;
@@ -641,8 +641,8 @@ public final class State15C {
         if (VoyagerStateCodec.isVygrState(data)) {
             return importVygrBytes(data);
         }
-        if (NutBcdDecoder.isLegacyNutState(data)) {
-            return importLegacyNutBytes(data);
+        if (VoyagerBcd56Codec.isLegacyState2048(data)) {
+            return importLegacy2048Bytes(data);
         }
         return false;
     }
@@ -755,11 +755,11 @@ public final class State15C {
         if (signNib == 1 && topMantNib >= 0xa && topMantNib <= 0xe) {
             return Value15C.matrix(topMantNib - 0xa);
         }
-        return Value15C.scalar(NutBcdDecoder.decodeBcd56(word));
+        return Value15C.scalar(VoyagerBcd56Codec.decodeBcd56(word));
     }
 
-    /** Losslessly imports legacy 2,048-byte {@code calc15} Nut continuous RAM snapshots. */
-    private boolean importLegacyNutBytes(byte[] data) {
+    /** Losslessly imports legacy 2,048-byte {@code calc15} continuous-memory snapshots. */
+    private boolean importLegacy2048Bytes(byte[] data) {
         reset();
         ByteBuffer bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
 
@@ -817,11 +817,11 @@ public final class State15C {
         // Pool layout pointers in 0x110..0x116 (b6 = start slot 0xc0 or 0xc5; b5 = end R2..Rn; b4..b0 = A..E ends)
         int imEndSlot = data[0x116] & 0xff;
         if (flags[8] && imEndSlot >= 0xc5) {
-            imLstX = NutBcdDecoder.decodeBcd56(bb.getLong(0x5e8));
-            imT = NutBcdDecoder.decodeBcd56(bb.getLong(0x5f0));
-            imZ = NutBcdDecoder.decodeBcd56(bb.getLong(0x5f8));
-            imY = NutBcdDecoder.decodeBcd56(bb.getLong(0x600));
-            imX = NutBcdDecoder.decodeBcd56(bb.getLong(0x608));
+            imLstX = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x5e8));
+            imT = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x5f0));
+            imZ = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x5f8));
+            imY = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x600));
+            imX = VoyagerBcd56Codec.decodeBcd56(bb.getLong(0x608));
         }
 
         int regBaseSlot = Math.max(0xc0, imEndSlot);
@@ -859,7 +859,7 @@ public final class State15C {
                         int restoredE2 = (e2 >= 5) ? 9 : 0;
                         word = (word & ~0xf00L) | (((long) restoredE2) << 8);
                     }
-                    mat.data[i] = NutBcdDecoder.decodeBcd56(word);
+                    mat.data[i] = VoyagerBcd56Codec.decodeBcd56(word);
                 }
                 if (detectedLu) {
                     mat.isLu = true;

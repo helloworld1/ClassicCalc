@@ -12,7 +12,7 @@ import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 import org.liberty.android.classiccalc.engine.cc16c.Engine16C;
 
 /**
- * Serializes, parses, and formats HP Voyager keystroke programs in human-readable {@code .txt}
+ * Serializes, parses, and formats Voyager keystroke programs in human-readable {@code .txt}
  * format across CC 12C, CC 12C Platinum, CC 15C, and CC 16C engines.
  *
  * <p>Example listing:
@@ -94,53 +94,53 @@ public final class ProgramSerializer {
     private static final int VOYAGER_DOT = 48;
 
     // Voyager engine key indices (CC 12C, CC 12CP, CC 15C, CC 16C)
-    private static final int NUT_KEY_R2C1_15C_SST_16C_GSB = 10;
-    private static final int NUT_KEY_RS = 20;
-    private static final int NUT_KEY_R3C2_12C_16C_SST_15C_GSB = 21;
-    private static final int NUT_KEY_RDN = 22;
-    private static final int NUT_KEY_CLX = 24;
-    private static final int NUT_KEY_F = 31;
-    private static final int NUT_KEY_G = 32;
-    private static final int NUT_KEY_15C_USER = 34;
+    private static final int ENGINE_KEY_R2C1_15C_SST_16C_GSB = 10;
+    private static final int ENGINE_KEY_RS = 20;
+    private static final int ENGINE_KEY_R3C2_12C_16C_SST_15C_GSB = 21;
+    private static final int ENGINE_KEY_RDN = 22;
+    private static final int ENGINE_KEY_CLX = 24;
+    private static final int ENGINE_KEY_F = 31;
+    private static final int ENGINE_KEY_G = 32;
+    private static final int ENGINE_KEY_15C_USER = 34;
 
     // Voyager keycode (0..49) -> VoyagerEngine key index (-1 = invalid / non-programmable)
-    private static final int[] NUT_KEY_BY_VOYAGER_CODE = new int[50];
+    private static final int[] ENGINE_KEY_BY_VOYAGER_CODE = new int[50];
 
     static {
-        Arrays.fill(NUT_KEY_BY_VOYAGER_CODE, -1);
+        Arrays.fill(ENGINE_KEY_BY_VOYAGER_CODE, -1);
 
         // Digits 0..9
-        int[] nutDigits = {36, 26, 27, 28, 16, 17, 18, 6, 7, 8};
+        int[] digitKeys = {36, 26, 27, 28, 16, 17, 18, 6, 7, 8};
         for (int d = 0; d <= 9; d++) {
-            NUT_KEY_BY_VOYAGER_CODE[d] = nutDigits[d];
+            ENGINE_KEY_BY_VOYAGER_CODE[d] = digitKeys[d];
         }
 
         // Row 1: 10 (÷), 11..16 (cols 1..6)
-        int[] nutRow1 = {9, 0, 1, 2, 3, 4, 5};
+        int[] row1Keys = {9, 0, 1, 2, 3, 4, 5};
         for (int i = 0; i <= 6; i++) {
-            NUT_KEY_BY_VOYAGER_CODE[10 + i] = nutRow1[i];
+            ENGINE_KEY_BY_VOYAGER_CODE[10 + i] = row1Keys[i];
         }
 
         // Row 2: 20 (×), 21..26 (cols 1..6)
-        int[] nutRow2 = {19, 10, 11, 12, 13, 14, 15};
+        int[] row2Keys = {19, 10, 11, 12, 13, 14, 15};
         for (int i = 0; i <= 6; i++) {
-            NUT_KEY_BY_VOYAGER_CODE[20 + i] = nutRow2[i];
+            ENGINE_KEY_BY_VOYAGER_CODE[20 + i] = row2Keys[i];
         }
 
         // Row 3: 30 (-), 31..36 (cols 1..6)
-        int[] nutRow3 = {29, 20, 21, 22, 23, 24, 25};
+        int[] row3Keys = {29, 20, 21, 22, 23, 24, 25};
         for (int i = 0; i <= 6; i++) {
-            NUT_KEY_BY_VOYAGER_CODE[30 + i] = nutRow3[i];
+            ENGINE_KEY_BY_VOYAGER_CODE[30 + i] = row3Keys[i];
         }
 
         // Row 4: 40 (+), 42 (f), 43 (g), 44 (STO), 45 (RCL), 48 (.), 49 (Σ+); 41 (ON) stays -1
-        NUT_KEY_BY_VOYAGER_CODE[40] = 39;
-        NUT_KEY_BY_VOYAGER_CODE[42] = 31;
-        NUT_KEY_BY_VOYAGER_CODE[43] = 32;
-        NUT_KEY_BY_VOYAGER_CODE[44] = 33;
-        NUT_KEY_BY_VOYAGER_CODE[45] = 34;
-        NUT_KEY_BY_VOYAGER_CODE[48] = 37;
-        NUT_KEY_BY_VOYAGER_CODE[49] = 38;
+        ENGINE_KEY_BY_VOYAGER_CODE[40] = 39;
+        ENGINE_KEY_BY_VOYAGER_CODE[42] = 31;
+        ENGINE_KEY_BY_VOYAGER_CODE[43] = 32;
+        ENGINE_KEY_BY_VOYAGER_CODE[44] = 33;
+        ENGINE_KEY_BY_VOYAGER_CODE[45] = 34;
+        ENGINE_KEY_BY_VOYAGER_CODE[48] = 37;
+        ENGINE_KEY_BY_VOYAGER_CODE[49] = 38;
     }
 
     private ProgramSerializer() {}
@@ -228,26 +228,21 @@ public final class ProgramSerializer {
                         .replace('-', ' ')
                         .replaceAll("\\s+", " ");
                 if (normalized.equals("12C")
-                        || normalized.equals("CC 12C")
-                        || normalized.equals("HP 12C")) {
+                        || normalized.equals("CC 12C")) {
                     return Mode.CC_12C;
                 }
                 if (normalized.equals("12CP")
                         || normalized.equals("12C PLATINUM")
                         || normalized.equals("CC 12CP")
-                        || normalized.equals("CC 12C PLATINUM")
-                        || normalized.equals("HP 12CP")
-                        || normalized.equals("HP 12C PLATINUM")) {
+                        || normalized.equals("CC 12C PLATINUM")) {
                     return Mode.CC_12CP;
                 }
                 if (normalized.equals("15C")
-                        || normalized.equals("CC 15C")
-                        || normalized.equals("HP 15C")) {
+                        || normalized.equals("CC 15C")) {
                     return Mode.CC_15C;
                 }
                 if (normalized.equals("16C")
-                        || normalized.equals("CC 16C")
-                        || normalized.equals("HP 16C")) {
+                        || normalized.equals("CC 16C")) {
                     return Mode.CC_16C;
                 }
             }
@@ -287,7 +282,7 @@ public final class ProgramSerializer {
             raw = togglePrgmVoyager(temp, mode);
         }
         if (isErrorDisplay(getDigits(raw))) {
-            raw = pressVoyagerKey(temp, NUT_KEY_CLX);
+            raw = pressVoyagerKey(temp, ENGINE_KEY_CLX);
         }
         if (isRunDisplayCommaRadix(getDigits(raw))) {
             temp.swapDecimalSep();
@@ -299,8 +294,8 @@ public final class ProgramSerializer {
 
         List<String> rawKeycodeLines = new ArrayList<>();
         int sstKey = (mode == Mode.CC_15C)
-                ? NUT_KEY_R2C1_15C_SST_16C_GSB
-                : NUT_KEY_R3C2_12C_16C_SST_15C_GSB;
+                ? ENGINE_KEY_R2C1_15C_SST_16C_GSB
+                : ENGINE_KEY_R3C2_12C_16C_SST_15C_GSB;
         for (int i = 0; i < MAX_STEP_SCAN; i++) {
             raw = pressVoyagerKey(temp, sstKey);
             if (!appendStepFromLcd(getDigits(raw), mode, rawKeycodeLines)) {
@@ -396,7 +391,7 @@ public final class ProgramSerializer {
             raw = togglePrgmVoyager(temp, mode);
         }
         if (isErrorDisplay(getDigits(raw))) {
-            raw = pressVoyagerKey(temp, NUT_KEY_CLX);
+            raw = pressVoyagerKey(temp, ENGINE_KEY_CLX);
         }
 
         boolean wasComma = isRunDisplayCommaRadix(getDigits(raw));
@@ -407,18 +402,18 @@ public final class ProgramSerializer {
         // On 15C, temporarily disable USER mode while entering raw keycodes so A-E aren't shifted.
         boolean wasUserMode = (mode == Mode.CC_15C) && isIndicatorSet(raw, INDICATOR_USER);
         if (wasUserMode) {
-            pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
+            pressVoyagerKeys(temp, ENGINE_KEY_F, ENGINE_KEY_15C_USER);
         }
 
         // Enter PRGM mode and clear existing program (f CLEAR PRGM)
         togglePrgmVoyager(temp, mode);
-        pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_RDN);
+        pressVoyagerKeys(temp, ENGINE_KEY_F, ENGINE_KEY_RDN);
 
         for (int idx = 0; idx < parsedLines.size(); idx++) {
             ParsedLine stepLine = parsedLines.get(idx);
             for (int voyagerCode : stepLine.expandedKeycodes) {
-                int nutKey = lookupEngineKey(NUT_KEY_BY_VOYAGER_CODE, voyagerCode, stepLine.lineNumber);
-                raw = pressVoyagerKey(temp, nutKey);
+                int engineKey = lookupEngineKey(ENGINE_KEY_BY_VOYAGER_CODE, voyagerCode, stepLine.lineNumber);
+                raw = pressVoyagerKey(temp, engineKey);
             }
             verifyRecordedStep(getDigits(raw), idx + 1, stepLine.lineNumber);
         }
@@ -428,7 +423,7 @@ public final class ProgramSerializer {
         raw = moveVoyagerPcToZeroInRun(temp, mode);
 
         if (wasUserMode && !isIndicatorSet(raw, INDICATOR_USER)) {
-            pressVoyagerKeys(temp, NUT_KEY_F, NUT_KEY_15C_USER);
+            pressVoyagerKeys(temp, ENGINE_KEY_F, ENGINE_KEY_15C_USER);
         }
         if (wasComma) {
             temp.swapDecimalSep();
@@ -541,7 +536,7 @@ public final class ProgramSerializer {
                 line = rest;
             }
 
-            // Convert Nut LCD "42,21. 0" / "42,21.0" dot-after-code notation to "42,21,.0"
+            // Convert Voyager LCD "42,21. 0" / "42,21.0" dot-after-code notation to "42,21,.0"
             line = DOT_AFTER_CODE_PATTERN.matcher(line).replaceAll("$1,.$2");
             line = line.replaceAll("(\\d)\\.$", "$1,48");
 
@@ -622,8 +617,8 @@ public final class ProgramSerializer {
             if (code == VOYAGER_ON) {
                 throw new ProgramLoadException(lineNum, "Keycode 41 (ON) is not programmable.");
             }
-            if (code < 0 || code >= NUT_KEY_BY_VOYAGER_CODE.length
-                    || NUT_KEY_BY_VOYAGER_CODE[code] < 0) {
+            if (code < 0 || code >= ENGINE_KEY_BY_VOYAGER_CODE.length
+                    || ENGINE_KEY_BY_VOYAGER_CODE[code] < 0) {
                 throw new ProgramLoadException(lineNum, "Invalid keycode '" + token + "'.");
             }
             codes.add(code);
@@ -668,7 +663,7 @@ public final class ProgramSerializer {
 
     private static String normalizeLcdKeycodes(String rawCodes, Mode mode) {
         String s = rawCodes.trim();
-        // Convert Nut LCD "42,21. 0" -> "42,21,.0" and trailing "42,45." -> "42,45,48"
+        // Convert Voyager LCD "42,21. 0" -> "42,21,.0" and trailing "42,45." -> "42,45,48"
         s = DOT_AFTER_CODE_PATTERN.matcher(s).replaceAll("$1,.$2");
         s = s.replaceAll("(\\d)\\.$", "$1,48");
         if (s.contains(",")) {
@@ -1371,21 +1366,21 @@ public final class ProgramSerializer {
     }
 
     private static String togglePrgmVoyager(VoyagerEngine engine, Mode mode) {
-        int shiftKey = (mode == Mode.CC_12C || mode == Mode.CC_12CP) ? NUT_KEY_F : NUT_KEY_G;
-        return pressVoyagerKeys(engine, shiftKey, NUT_KEY_RS);
+        int shiftKey = (mode == Mode.CC_12C || mode == Mode.CC_12CP) ? ENGINE_KEY_F : ENGINE_KEY_G;
+        return pressVoyagerKeys(engine, shiftKey, ENGINE_KEY_RS);
     }
 
     private static String moveVoyagerPcToZeroInRun(VoyagerEngine engine, Mode mode) {
         if (mode == Mode.CC_15C) {
             // In RUN mode on 15C, g RTN (43, 32) sets PC to 000 without altering stack or program
-            return pressVoyagerKeys(engine, NUT_KEY_G, NUT_KEY_R3C2_12C_16C_SST_15C_GSB);
+            return pressVoyagerKeys(engine, ENGINE_KEY_G, ENGINE_KEY_R3C2_12C_16C_SST_15C_GSB);
         }
         if (mode == Mode.CC_16C) {
             // In RUN mode on 16C, g RTN (43, 21) sets PC to 000 without altering stack or program
-            return pressVoyagerKeys(engine, NUT_KEY_G, NUT_KEY_R2C1_15C_SST_16C_GSB);
+            return pressVoyagerKeys(engine, ENGINE_KEY_G, ENGINE_KEY_R2C1_15C_SST_16C_GSB);
         }
         // In RUN mode on 12C / 12CP, f PRGM sets PC to 00 / 000 without clearing program memory
-        return pressVoyagerKeys(engine, NUT_KEY_F, NUT_KEY_RDN);
+        return pressVoyagerKeys(engine, ENGINE_KEY_F, ENGINE_KEY_RDN);
     }
 
     private static String getDigits(String raw) {

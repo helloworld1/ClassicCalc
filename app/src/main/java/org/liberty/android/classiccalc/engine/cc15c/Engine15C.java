@@ -17,7 +17,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
  *
  * <p>Implements the complete CC 15C feature set (RPN stack, Complex mode {@code Flag 8}, Matrix
  * operations {@code A..E}, {@code f SOLVE}, {@code f ∫_y^x}, 2-variable statistics, {@code DSE}/
- * {@code ISG}, {@code USER} mode, Flag 9 overflow blinking, PRGM recording, native-speed {@code R/S}
+ * {@code ISG}, {@code USER} mode, Flag 9 overflow blinking, PRGM recording, full-speed {@code R/S}
  * execution, and automatic migration from legacy 2,048-byte {@code calc15} snapshots).
  */
 public final class Engine15C extends AbstractVoyagerEngine {

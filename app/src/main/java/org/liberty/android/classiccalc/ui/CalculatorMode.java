@@ -8,7 +8,6 @@ import org.liberty.android.classiccalc.engine.ProgramSerializer;
 public enum CalculatorMode {
     CC_12C(
             0,
-            "cc12c",
             "calc",
             ProgramSerializer.Mode.CC_12C,
             "org.liberty.android.classiccalc.ui.Launcher12C",
@@ -19,7 +18,6 @@ public enum CalculatorMode {
     ),
     CC_12CP(
             1,
-            "calc",
             "p",
             ProgramSerializer.Mode.CC_12CP,
             "org.liberty.android.classiccalc.ui.Launcher12CP",
@@ -30,7 +28,6 @@ public enum CalculatorMode {
     ),
     CC_15C(
             2,
-            "cc15c",
             "calc15",
             ProgramSerializer.Mode.CC_15C,
             "org.liberty.android.classiccalc.ui.Launcher15C",
@@ -41,7 +38,6 @@ public enum CalculatorMode {
     ),
     CC_16C(
             3,
-            "cc16c",
             "calc16",
             ProgramSerializer.Mode.CC_16C,
             "org.liberty.android.classiccalc.ui.Launcher16C",
@@ -52,7 +48,6 @@ public enum CalculatorMode {
     );
 
     public final int index;
-    public final String libraryName;
     public final String stateFileName;
     public final ProgramSerializer.Mode serializerMode;
     public final String launcherAliasName;
@@ -63,7 +58,6 @@ public enum CalculatorMode {
 
     CalculatorMode(
             int index,
-            String libraryName,
             String stateFileName,
             ProgramSerializer.Mode serializerMode,
             String launcherAliasName,
@@ -73,7 +67,6 @@ public enum CalculatorMode {
             int backCoverDrawableId
     ) {
         this.index = index;
-        this.libraryName = libraryName;
         this.stateFileName = stateFileName;
         this.serializerMode = serializerMode;
         this.launcherAliasName = launcherAliasName;

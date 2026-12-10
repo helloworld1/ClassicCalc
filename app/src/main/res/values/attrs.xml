@@ -2,24 +2,6 @@
 <resources>
     <attr name="alpha" format="float" />
     <attr name="coordinatorLayoutStyle" format="reference" />
-    <attr name="font" format="reference" />
-    <attr name="fontProviderAuthority" format="string" />
-    <attr name="fontProviderCerts" format="reference" />
-    <attr name="fontProviderFetchStrategy">
-        <enum name="async" value="1" />
-        <enum name="blocking" value="0" />
-    </attr>
-    <attr name="fontProviderFetchTimeout" format="integer">
-        <enum name="forever" value="-1" />
-    </attr>
-    <attr name="fontProviderPackage" format="string" />
-    <attr name="fontProviderQuery" format="string" />
-    <attr name="fontStyle">
-        <enum name="italic" value="1" />
-        <enum name="normal" value="0" />
-    </attr>
-    <attr name="fontVariationSettings" format="string" />
-    <attr name="fontWeight" format="integer" />
     <attr name="keylines" format="reference" />
     <attr name="layout_anchor" format="reference" />
     <attr name="layout_anchorGravity">
@@ -60,5 +42,4 @@
     </attr>
     <attr name="layout_keyline" format="integer" />
     <attr name="statusBarBackground" format="color|reference" />
-    <attr name="ttcIndex" format="integer" />
 </resources>
