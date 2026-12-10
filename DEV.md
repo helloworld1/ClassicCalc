@@ -10,6 +10,7 @@ This document describes the project layout, architecture, pure-Java calculation 
 ClassicCalc/
 ├── app/
 │   ├── build.gradle                         # Android application & test configuration (minSdk 24, targetSdk 37)
+│   ├── proguard-rules.pro                   # R8 keep rules for persisted enums, LcdView, and API 33+ helper
 │   └── src/
 │       ├── debug/res/values/strings.xml     # Debug app label override ("CC Debug")
 │       ├── main/
@@ -161,7 +162,7 @@ Every engine implements `VoyagerEngine.executeCalc()`, returning a combined LCD 
 
 ## 6. Building & Deploying the App
 
-Compile debug/release APKs or the Google Play App Bundle (`.aab`) using the Gradle wrapper (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 24`). In [`app/build.gradle`](app/build.gradle), `dependenciesInfo` (`includeInApk = false`, `includeInBundle = false`) and `release.vcsInfo.include = false` are disabled for F-Droid scanner compatibility and reproducible release builds:
+Compile debug/release APKs or the Google Play App Bundle (`.aab`) using the Gradle wrapper (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 24`). In [`app/build.gradle`](app/build.gradle), `release` enables R8 code and resource shrinking (`minifyEnabled = true`, `shrinkResources = true`, [`app/proguard-rules.pro`](app/proguard-rules.pro)), while `dependenciesInfo` (`includeInApk = false`, `includeInBundle = false`) and `release.vcsInfo.include = false` are disabled for F-Droid scanner compatibility and reproducible release builds:
 
 ```bash
 # Debug APK (applicationId: org.liberty.android.classiccalcdebug)
