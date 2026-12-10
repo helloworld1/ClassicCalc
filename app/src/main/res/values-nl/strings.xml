@@ -45,6 +45,7 @@
     <string name="Always_On">Altijd aan</string>
     <string name="Sound">Geluid</string>
     <string name="Decimal_Separator">Decimaalteken</string>
+    <string name="App_Icon">App-pictogram</string>
     <string name="Vibration">Trilling</string>
     <string name="Key_Trigger">Toetsactivering</string>
     <string name="About_App">Over %1$s</string>

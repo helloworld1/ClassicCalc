@@ -45,6 +45,7 @@
     <string name="Always_On">常時オン</string>
     <string name="Sound">サウンド</string>
     <string name="Decimal_Separator">小数点記号</string>
+    <string name="App_Icon">アプリアイコン</string>
     <string name="Vibration">バイブレーション</string>
     <string name="Key_Trigger">キー入力タイミング</string>
     <string name="About_App">%1$s について</string>

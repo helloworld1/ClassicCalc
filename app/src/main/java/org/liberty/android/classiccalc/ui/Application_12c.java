@@ -53,9 +53,8 @@ public class Application_12c extends Application {
                         && !activity.isChangingConfigurations()) {
                     SharedPreferences preferences =
                             getSharedPreferences(SettingsActivity.PREFS_NAME, 0);
-                    CalculatorMode savedMode =
-                            CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
-                    SettingsActivity.updateLauncherIcon(Application_12c.this, savedMode);
+                    CalculatorMode iconMode = SettingsActivity.resolveAppIconMode(preferences);
+                    SettingsActivity.updateLauncherIcon(Application_12c.this, iconMode);
                 }
             }
 

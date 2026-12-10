@@ -25,4 +25,11 @@
         <item>Punt (1,234.56)</item>
         <item>Komma (1.234,56)</item>
     </string-array>
+    <string-array name="app_icon_array">
+        <item>Automatisch</item>
+        <item>12C</item>
+        <item>12C Platinum</item>
+        <item>15C</item>
+        <item>16C</item>
+    </string-array>
 </resources>

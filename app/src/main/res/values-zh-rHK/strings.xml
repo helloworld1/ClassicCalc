@@ -45,6 +45,7 @@
     <string name="Always_On">螢幕恆亮</string>
     <string name="Sound">音效</string>
     <string name="Decimal_Separator">小數分隔符號</string>
+    <string name="App_Icon">應用程式圖示</string>
     <string name="Vibration">震動</string>
     <string name="Key_Trigger">按鍵觸發</string>
     <string name="About_App">關於 %1$s</string>

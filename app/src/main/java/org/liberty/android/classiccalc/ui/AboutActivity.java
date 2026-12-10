@@ -25,7 +25,7 @@ public class AboutActivity extends Activity {
         SettingsActivity.applySystemBarInsets(findViewById(R.id.aboutRootLayout), false);
 
         SharedPreferences preferences = getSharedPreferences(SettingsActivity.PREFS_NAME, 0);
-        CalculatorMode mode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
+        CalculatorMode iconMode = SettingsActivity.resolveAppIconMode(preferences);
 
         SettingsActivity.applySavedOrientation(this, preferences);
         SettingsActivity.applyAlwaysOnSetting(this, preferences.getBoolean("AlwaysOn", false));
@@ -48,7 +48,7 @@ public class AboutActivity extends Activity {
 
         ImageView appIcon = (ImageView) findViewById(R.id.aboutAppIcon);
         if (appIcon != null) {
-            appIcon.setImageResource(mode.iconDrawableId);
+            appIcon.setImageResource(iconMode.iconDrawableId);
         }
 
         TextView versionNameValue = (TextView) findViewById(R.id.aboutVersionNameValue);

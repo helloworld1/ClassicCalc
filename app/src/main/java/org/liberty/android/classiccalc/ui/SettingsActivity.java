@@ -50,11 +50,14 @@ public class SettingsActivity extends Activity
     static final int KEY_TRIGGER_ON_PRESS = 1;
     static final int DECIMAL_SEP_DOT = 0;
     static final int DECIMAL_SEP_COMMA = 1;
+    static final String PREF_APP_ICON = "AppIcon";
+    static final int APP_ICON_AUTO = 0;
 
     private CalculatorMode currentMode = CalculatorMode.CC_12C;
     private int vibrationLevel = 1;
     private int keyTriggerMode = KEY_TRIGGER_ON_RELEASE;
     private int decimalSeparatorIndex = DECIMAL_SEP_DOT;
+    private int appIconMode = APP_ICON_AUTO;
     private Vibrator vibrator;
 
     private Spinner modeSpinner;
@@ -62,6 +65,7 @@ public class SettingsActivity extends Activity
     private Spinner keyTriggerSpinner;
     private Spinner orientationSpinner;
     private Spinner decimalSeparatorSpinner;
+    private Spinner appIconSpinner;
     private Switch alwaysOnSwitch;
     private Switch soundSwitch;
 
@@ -101,6 +105,23 @@ public class SettingsActivity extends Activity
         return preferences.getBoolean(getDecimalSwapPrefKey(mode), false)
                 ? DECIMAL_SEP_COMMA
                 : DECIMAL_SEP_DOT;
+    }
+
+    static int readAppIconMode(SharedPreferences preferences) {
+        int maxValue = CalculatorMode.values().length;
+        int value = preferences.getInt(PREF_APP_ICON, APP_ICON_AUTO);
+        if (value < APP_ICON_AUTO || value > maxValue) {
+            return APP_ICON_AUTO;
+        }
+        return value;
+    }
+
+    static CalculatorMode resolveAppIconMode(SharedPreferences preferences) {
+        int iconSetting = readAppIconMode(preferences);
+        if (iconSetting == APP_ICON_AUTO) {
+            return CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));
+        }
+        return CalculatorMode.fromIndex(iconSetting - 1);
     }
 
     static int readOrientationMode(SharedPreferences preferences) {
@@ -337,6 +358,7 @@ public class SettingsActivity extends Activity
         this.vibrationLevel = readVibrationLevel(preferences);
         this.keyTriggerMode = readKeyTriggerMode(preferences);
         this.decimalSeparatorIndex = readDecimalSeparatorIndex(preferences, this.currentMode);
+        this.appIconMode = readAppIconMode(preferences);
 
         applySavedOrientation(this, preferences);
         applyAlwaysOnSetting(this, preferences.getBoolean("AlwaysOn", false));
@@ -380,6 +402,12 @@ public class SettingsActivity extends Activity
                         this.decimalSeparatorSpinner, R.array.decimal_separator_array));
         this.decimalSeparatorSpinner.setSelection(this.decimalSeparatorIndex, false);
         this.decimalSeparatorSpinner.setOnItemSelectedListener(this);
+
+        this.appIconSpinner = (Spinner) findViewById(R.id.appIconSpinner);
+        this.appIconSpinner.setAdapter(
+                createSpinnerAdapter(this.appIconSpinner, R.array.app_icon_array));
+        this.appIconSpinner.setSelection(this.appIconMode, false);
+        this.appIconSpinner.setOnItemSelectedListener(this);
 
         this.alwaysOnSwitch = (Switch) findViewById(R.id.spinner1);
         this.soundSwitch = (Switch) findViewById(R.id.mySound);
@@ -466,6 +494,16 @@ public class SettingsActivity extends Activity
                 @Override
                 public void onClick(View v) {
                     SettingsActivity.this.decimalSeparatorSpinner.performClick();
+                }
+            });
+        }
+
+        View appIconRow = findViewById(R.id.LinearLayoutAppIcon);
+        if (appIconRow != null) {
+            appIconRow.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    SettingsActivity.this.appIconSpinner.performClick();
                 }
             });
         }
@@ -570,6 +608,14 @@ public class SettingsActivity extends Activity
                         .putBoolean(pendingKey, !wasPending)
                         .apply();
             }
+            return;
+        }
+        if (parent == this.appIconSpinner) {
+            if (position == this.appIconMode) {
+                return;
+            }
+            this.appIconMode = position;
+            preferences.edit().putInt(PREF_APP_ICON, position).apply();
         }
     }
 
@@ -728,6 +774,7 @@ public class SettingsActivity extends Activity
         editor.putInt("OrientationMode", 2);
         editor.putInt("VibrationLevel", 1);
         editor.putInt(PREF_KEY_TRIGGER, KEY_TRIGGER_ON_RELEASE);
+        editor.putInt(PREF_APP_ICON, APP_ICON_AUTO);
         editor.putInt("Timeout", 0);
         editor.putBoolean(PREF_PENDING_RESET, true);
         editor.apply();

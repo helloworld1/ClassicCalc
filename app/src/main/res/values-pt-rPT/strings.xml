@@ -45,6 +45,7 @@
     <string name="Always_On">Sempre ligado</string>
     <string name="Sound">Som</string>
     <string name="Decimal_Separator">Separador decimal</string>
+    <string name="App_Icon">Ícone da aplicação</string>
     <string name="Vibration">Vibração</string>
     <string name="Key_Trigger">Ativação de tecla</string>
     <string name="About_App">Sobre o %1$s</string>

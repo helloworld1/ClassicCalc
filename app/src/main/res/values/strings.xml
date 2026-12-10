@@ -49,6 +49,7 @@
     <string name="Always_On">Always on</string>
     <string name="Sound">Sound</string>
     <string name="Decimal_Separator">Decimal Separator</string>
+    <string name="App_Icon">App Icon</string>
     <string name="Vibration">Vibration</string>
     <string name="Key_Trigger">Key Trigger</string>
     <string name="Yes">Yes</string>

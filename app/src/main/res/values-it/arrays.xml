@@ -25,4 +25,11 @@
         <item>Punto (1,234.56)</item>
         <item>Virgola (1.234,56)</item>
     </string-array>
+    <string-array name="app_icon_array">
+        <item>Auto</item>
+        <item>12C</item>
+        <item>12C Platinum</item>
+        <item>15C</item>
+        <item>16C</item>
+    </string-array>
 </resources>

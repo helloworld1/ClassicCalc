@@ -80,7 +80,7 @@
 - **Tactile Key Response & Hardware Keyboard**: Plays audio/haptic feedback immediately on key press (and **CC** badge tap) with configurable key trigger timing (`On release` by default, or `On press`), plus physical keyboard input in both portrait and landscape (including direct `A`–`F` hexadecimal entry in `16C` mode).
 - **Interactive LCD**: Pure-Canvas vector 7-segment LCD rendering (`LcdSegmentRenderer`) supporting hexadecimal digits (`A`, `b`, `C`, `d`, `E`, `F`), radix suffixes (`h`, `d`, `o`, `b`), and active status annunciators (`-`, `*`/`↶`, `USER`/`RPN`/`ALG`, `( )`, `f`, `g`, `BEGIN`, `G`/`RAD`, `D.MY`, `C`, `PRGM`).
 - **Light & Dark Theme Support**: Settings, Quick Guide navigation, and About automatically adapt to system Light and Dark mode while keeping the calculator screen framed in black.
-- **Dynamic Launcher Icon**: Automatically updates the app launcher icon to match the selected calculator mode (`12C`, `12C Platinum`, `15C`, or `16C`).
+- **Dynamic Launcher Icon**: Updates the app launcher icon automatically to match the active calculator mode by default (`Auto`), or lets you pin a specific icon (`12C`, `12C Platinum`, `15C`, or `16C`).
 - **Automatic State Persistence**: Stack contents, financial registers, storage registers, modes, and programs are automatically saved on pause/exit and restored on launch for each calculator mode independently.
 
 ---
@@ -97,6 +97,7 @@ Accessible by tapping the **CC** badge at the top right of the calculator facepl
 - **Key Trigger**: Choose when keys trigger (`On release` by default, or `On press`).
 - **Orientation**: Choose between `Auto` (full sensor), `Lock Landscape`, or `System`.
 - **Decimal Separator**: Select the decimal and thousands separator format (`Dot (1,234.56)` by default, or `Comma (1.234,56)`).
+- **App Icon**: Choose whether the launcher icon follows the active calculator mode (`Auto` by default) or stays pinned to a specific model (`12C`, `12C Platinum`, `15C`, or `16C`).
 - **Program Editor**: View and edit the active calculator's in-memory keystroke program in `.txt` format with auto-aligned step numbers and `; <mnemonic>` comments across all four modes (`12C`: 99 steps, `12C Platinum`: 399 steps, `15C`: 448 steps, `16C`: 203 steps with `A`–`F` hex keycode support), with menu options to **Load Program**, **Save Program**, **Clear Program**, and view built-in **Help** while preserving stack and data registers.
 - **Reset Calculator**: Clear and reset the active calculator's memory to factory defaults.
 - **About Classic Calc**: View version details and project repository link.
