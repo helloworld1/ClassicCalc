@@ -298,32 +298,38 @@ public class SettingsActivity extends Activity
         }
     }
 
+    static void applySystemBarInsets(View rootView, final boolean includeIme) {
+        if (rootView == null) {
+            return;
+        }
+        rootView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    int typeMask = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                    if (includeIme) {
+                        typeMask |= WindowInsets.Type.ime();
+                    }
+                    Insets bars = insets.getInsets(typeMask);
+                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                } else {
+                    v.setPadding(
+                            insets.getSystemWindowInsetLeft(),
+                            insets.getSystemWindowInsetTop(),
+                            insets.getSystemWindowInsetRight(),
+                            insets.getSystemWindowInsetBottom());
+                }
+                return insets;
+            }
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.settings_dlg);
         applySystemBarAppearance(this);
-
-        View rootView = findViewById(R.id.settingsRootLayout);
-        if (rootView != null) {
-            rootView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override
-                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        Insets bars = insets.getInsets(
-                                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                        v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                    } else {
-                        v.setPadding(
-                                insets.getSystemWindowInsetLeft(),
-                                insets.getSystemWindowInsetTop(),
-                                insets.getSystemWindowInsetRight(),
-                                insets.getSystemWindowInsetBottom());
-                    }
-                    return insets;
-                }
-            });
-        }
+        applySystemBarInsets(findViewById(R.id.settingsRootLayout), false);
 
         this.vibrator = (Vibrator) getSystemService("vibrator");
         SharedPreferences preferences = getSharedPreferences(PREFS_NAME, 0);

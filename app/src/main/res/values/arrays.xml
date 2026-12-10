@@ -25,13 +25,4 @@
         <item>Dot (1,234.56)</item>
         <item>Comma (1.234,56)</item>
     </string-array>
-    <string-array name="sleep_array">
-        <item>Default</item>
-        <item>5 Min</item>
-        <item>10 Min</item>
-        <item>15 Min</item>
-        <item>30 Min</item>
-        <item>1 Hr</item>
-        <item>Never</item>
-    </string-array>
 </resources>

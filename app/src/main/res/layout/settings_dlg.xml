@@ -52,13 +52,13 @@
         android:clipToPadding="false">
 
         <LinearLayout
-            android:id="@id/SettingsOptions"
+            android:id="@+id/SettingsOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
             <LinearLayout
-                android:id="@id/LinearLayoutMode"
+                android:id="@+id/LinearLayoutMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -70,7 +70,7 @@
                 android:paddingRight="10.0dp">
 
                 <TextView
-                    android:id="@id/TextViewMode"
+                    android:id="@+id/TextViewMode"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -82,7 +82,7 @@
                     android:textSize="17.0sp" />
 
                 <Spinner
-                    android:id="@id/modeSpinner"
+                    android:id="@+id/modeSpinner"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4.0dp"
@@ -99,7 +99,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayoutQuickGuide"
+                android:id="@+id/LinearLayoutQuickGuide"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -111,7 +111,7 @@
                 android:paddingRight="16.0dp">
 
                 <TextView
-                    android:id="@id/Quick_Guide_TextView"
+                    android:id="@+id/Quick_Guide_TextView"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -129,7 +129,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayout066"
+                android:id="@+id/LinearLayout066"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -141,7 +141,7 @@
                 android:paddingRight="16.0dp">
 
                 <TextView
-                    android:id="@id/TextView6"
+                    android:id="@+id/TextView6"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -153,7 +153,7 @@
                     android:textSize="17.0sp" />
 
                 <Switch
-                    android:id="@id/spinner1"
+                    android:id="@+id/spinner1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48.0dp"
@@ -171,7 +171,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayout00"
+                android:id="@+id/LinearLayout00"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -184,7 +184,7 @@
                 android:paddingRight="16.0dp">
 
                 <TextView
-                    android:id="@id/TextView0"
+                    android:id="@+id/TextView0"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -196,7 +196,7 @@
                     android:textSize="17.0sp" />
 
                 <Switch
-                    android:id="@id/mySound"
+                    android:id="@+id/mySound"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48.0dp"
@@ -214,7 +214,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayout033"
+                android:id="@+id/LinearLayout033"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -226,7 +226,7 @@
                 android:paddingRight="10.0dp">
 
                 <TextView
-                    android:id="@id/TextView01"
+                    android:id="@+id/TextView01"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -238,7 +238,7 @@
                     android:textSize="17.0sp" />
 
                 <Spinner
-                    android:id="@id/myVibration"
+                    android:id="@+id/myVibration"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4.0dp"
@@ -296,7 +296,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayout044"
+                android:id="@+id/LinearLayout044"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -308,7 +308,7 @@
                 android:paddingRight="10.0dp">
 
                 <TextView
-                    android:id="@id/TextView03"
+                    android:id="@+id/TextView03"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -320,7 +320,7 @@
                     android:textSize="17.0sp" />
 
                 <Spinner
-                    android:id="@id/myCurrentView"
+                    android:id="@+id/myCurrentView"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4.0dp"
@@ -337,7 +337,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayout055"
+                android:id="@+id/LinearLayout055"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -349,7 +349,7 @@
                 android:paddingRight="10.0dp">
 
                 <TextView
-                    android:id="@id/Swap_Decimal_Separator_TextView"
+                    android:id="@+id/Swap_Decimal_Separator_TextView"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"
@@ -408,7 +408,7 @@
                 android:background="@color/settings_divider" />
 
             <LinearLayout
-                android:id="@id/LinearLayoutReset"
+                android:id="@+id/LinearLayoutReset"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?android:attr/selectableItemBackground"
@@ -420,7 +420,7 @@
                 android:paddingRight="16.0dp">
 
                 <TextView
-                    android:id="@id/Reset_TextView"
+                    android:id="@+id/Reset_TextView"
                     android:layout_width="0.0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="left|center_vertical"

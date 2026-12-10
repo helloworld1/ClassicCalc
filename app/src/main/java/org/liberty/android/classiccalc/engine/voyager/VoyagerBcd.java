@@ -145,16 +145,6 @@ public final class VoyagerBcd {
         return fromBigDecimal(BigDecimal.valueOf(value));
     }
 
-    public static VoyagerBcd fromDouble(double value) {
-        if (value == 0.0 || Double.isNaN(value)) {
-            return ZERO;
-        }
-        if (Double.isInfinite(value)) {
-            return value < 0 ? MAX_NEG : MAX_POS;
-        }
-        return fromBigDecimal(BigDecimal.valueOf(value));
-    }
-
     public static VoyagerBcd fromBigDecimal(BigDecimal bd) {
         return fromBigDecimalResult(bd).value;
     }

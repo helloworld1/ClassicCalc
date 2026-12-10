@@ -46,9 +46,7 @@
     <string name="program_help_example_15c" translatable="false">; Mode: 15C\n001- 42,21,11 ; f LBL A\n002- 44 0     ; STO 0\n003- 1        ; 1\n004- 40       ; +\n005- 43 32    ; g RTN</string>
     <string name="Help_Step_Limits">&lt;b&gt;Step Limits&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Settings</string>
-    <string name="Show">Show</string>
     <string name="Always_On">Always on</string>
-    <string name="Sleep">Always on</string>
     <string name="Sound">Sound</string>
     <string name="Decimal_Separator">Decimal Separator</string>
     <string name="Vibration">Vibration</string>
@@ -60,5 +58,4 @@
     <string name="GitHub" translatable="false">GitHub</string>
     <string name="github_url" translatable="false">https://github.com/helloworld1/ClassicCalc</string>
     <string name="app_name">Classic Calc</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

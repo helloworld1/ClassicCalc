@@ -11,32 +11,6 @@ import java.util.Locale;
  */
 public final class VoyagerDisplay {
 
-    /** Voyager 11-slot status annunciator indices shared across LCD layouts. */
-    public static final int IND_MINUS = 0;
-    public static final int IND_BAT = 1;
-    public static final int IND_USER = 2;
-    public static final int IND_F = 3;
-    public static final int IND_G = 4;
-    public static final int IND_BEGIN = 5;
-    public static final int IND_BIG_G = 6;
-    public static final int IND_RAD = 7;
-    public static final int IND_DMY = 8;
-    public static final int IND_C = 9;
-    public static final int IND_PRGM = 10;
-
-    /** CC 12C Platinum 11-slot status annunciator indices consumed by {@code LcdView}. */
-    public static final int IND_12CP_MINUS = 0;
-    public static final int IND_12CP_UNDO = 1;
-    public static final int IND_12CP_RPN = 2;
-    public static final int IND_12CP_ALG = 3;
-    public static final int IND_12CP_PARENS = 4;
-    public static final int IND_12CP_F = 5;
-    public static final int IND_12CP_G = 6;
-    public static final int IND_12CP_BEGIN = 7;
-    public static final int IND_12CP_DMY = 8;
-    public static final int IND_12CP_C = 9;
-    public static final int IND_12CP_PRGM = 10;
-
     public enum Notation {
         FIX,
         SCI,

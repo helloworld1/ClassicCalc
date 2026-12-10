@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C (ラベル A: R0 に保存し 1 を足して戻る):</string>
     <string name="Help_Step_Limits">&lt;b&gt;最大ステップ数&lt;/b&gt;: CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)、CC 16C (203)。</string>
     <string name="Settings">設定</string>
-    <string name="Show">表示</string>
     <string name="Always_On">常時オン</string>
-    <string name="Sleep">常時オン</string>
     <string name="Sound">サウンド</string>
     <string name="Decimal_Separator">小数点記号</string>
     <string name="Vibration">バイブレーション</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">バージョン</string>
     <string name="Version_Code">バージョンコード</string>
     <string name="Yes">はい</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

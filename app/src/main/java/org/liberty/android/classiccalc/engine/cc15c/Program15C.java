@@ -1,6 +1,5 @@
 package org.liberty.android.classiccalc.engine.cc15c;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerKeys;

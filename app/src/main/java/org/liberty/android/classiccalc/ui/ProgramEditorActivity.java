@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Insets;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
@@ -16,7 +15,6 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.TextView;
@@ -67,29 +65,7 @@ public class ProgramEditorActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.program_editor_layout);
         SettingsActivity.applySystemBarAppearance(this);
-
-        View rootView = findViewById(R.id.programEditorRootLayout);
-        if (rootView != null) {
-            rootView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-                @Override
-                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        Insets bars = insets.getInsets(
-                                WindowInsets.Type.systemBars()
-                                        | WindowInsets.Type.displayCutout()
-                                        | WindowInsets.Type.ime());
-                        v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                    } else {
-                        v.setPadding(
-                                insets.getSystemWindowInsetLeft(),
-                                insets.getSystemWindowInsetTop(),
-                                insets.getSystemWindowInsetRight(),
-                                insets.getSystemWindowInsetBottom());
-                    }
-                    return insets;
-                }
-            });
-        }
+        SettingsActivity.applySystemBarInsets(findViewById(R.id.programEditorRootLayout), true);
 
         SharedPreferences preferences = getSharedPreferences(SettingsActivity.PREFS_NAME, 0);
         this.currentMode = CalculatorMode.fromIndex(preferences.getInt("CalcMode", 0));

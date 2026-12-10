@@ -267,13 +267,6 @@ public final class State15C {
     // Stack & Entry Helpers
     // -------------------------------------------------------------------------
 
-    public void syncEntryScalarToX(VoyagerStack tempStack) {
-        x = Value15C.scalar(tempStack.x);
-        if (flags[8]) {
-            imX = VoyagerBcd.ZERO;
-        }
-    }
-
     public void liftStack() {
         t = z;
         z = y;
@@ -282,15 +275,6 @@ public final class State15C {
             imT = imZ;
             imZ = imY;
             imY = imX;
-        }
-    }
-
-    public void dropStack() {
-        y = z;
-        z = t;
-        if (flags[8]) {
-            imY = imZ;
-            imZ = imT;
         }
     }
 

@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C（标签 A：存入 R0，加 1 并返回）：</string>
     <string name="Help_Step_Limits">&lt;b&gt;步数上限&lt;/b&gt;：CC 12C (99)、CC 12C Platinum (399)、CC 15C (448)、CC 16C (203)。</string>
     <string name="Settings">设置</string>
-    <string name="Show">显示</string>
     <string name="Always_On">屏幕常亮</string>
-    <string name="Sleep">屏幕常亮</string>
     <string name="Sound">声音</string>
     <string name="Decimal_Separator">小数分隔符</string>
     <string name="Vibration">振动</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">版本</string>
     <string name="Version_Code">版本号</string>
     <string name="Yes">是</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

@@ -18,7 +18,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowMetrics;
 import android.widget.FrameLayout;
@@ -52,9 +51,7 @@ public class KeypadInput {
     Rect[] landscapeKeyRects = new Rect[40];
     RectF highlightedKeyBounds = new RectF(0.0f, 0.0f, 0.0f, 0.0f);
     int scaledLayoutWidth = 0;
-    int horizontalMargin = 0;
     int scaledLayoutHeight = 0;
-    int verticalMargin = 0;
     private int statusBarHeightDp = 25;
     DisplayMetrics displayMetrics = new DisplayMetrics();
     View.OnKeyListener hardwareKeyListener = new HardwareKeyListener();
@@ -507,131 +504,76 @@ public class KeypadInput {
         this.mainLayout.addView(overlayView);
         this.mainLayout.setOnTouchListener(this.keypadTouchListener);
         this.mainLayout.setOnClickListener(this.emptyClickListener);
-        audioManager = (AudioManager) calculatorActivity.context.getSystemService("audio");
+        audioManager = (AudioManager) calculatorActivity.getSystemService("audio");
     }
 
     void initializeKeyBounds() {
         Arrays.fill(this.portraitKeyRects, null);
         Arrays.fill(this.landscapeKeyRects, null);
+        if (this.calculatorActivity.isLandscape()) {
+            initializeStandard40KeyLandscapeBounds();
+            return;
+        }
         CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
         if (mode == CalculatorMode.CC_12CP) {
-            initializeKeyBounds12CP();
+            initializePortraitKeyBounds(
+                    28,
+                    185,
+                    new int[][] {{305, 433}, {498, 626}, {690, 818}, {853, 981}},
+                    new int[][] {{1043, 1171}, {1213, 1341}, {1389, 1517}, {1581, 1709}});
         } else if (mode == CalculatorMode.CC_15C || mode == CalculatorMode.CC_16C) {
-            initializeKeyBounds15C();
+            initializePortraitKeyBounds(
+                    35,
+                    185,
+                    new int[][] {{300, 428}, {476, 604}, {672, 800}, {842, 970}},
+                    new int[][] {{1024, 1152}, {1210, 1338}, {1388, 1516}, {1580, 1708}});
         } else {
-            initializeKeyBounds12C();
+            initializePortraitKeyBounds(
+                    45,
+                    180,
+                    new int[][] {{305, 433}, {498, 626}, {690, 818}, {857, 985}},
+                    new int[][] {{1039, 1167}, {1207, 1335}, {1387, 1515}, {1579, 1707}});
         }
     }
 
-    private void initializeKeyBounds12CP() {
-        if (!this.calculatorActivity.isLandscape()) {
-            final int refW = 960;
-            final int refH = 1800;
-            this.portraitLogoRect = scaleProportionalRect(805, 28, 923, 185, refW, refH);
+    private void initializePortraitKeyBounds(
+            int logoTop, int logoBottom, int[][] topRows, int[][] bottomRows) {
+        final int refW = 960;
+        final int refH = 1800;
+        this.portraitLogoRect = scaleProportionalRect(805, logoTop, 923, logoBottom, refW, refH);
 
-            int[][] topCols = {
-                    {70, 215}, {238, 382}, {405, 550}, {573, 718}, {741, 886}
-            };
-            int[][] topRows = {
-                    {305, 433},
-                    {498, 626},
-                    {690, 818},
-                    {853, 981}
-            };
-            int[] topRowBaseKeys = {0, 10, 20, 30};
-            for (int row = 0; row < topRows.length; row++) {
-                int yTop = topRows[row][0];
-                int yBot = topRows[row][1];
-                int baseKey = topRowBaseKeys[row];
-                for (int col = 0; col < topCols.length; col++) {
-                    this.portraitKeyRects[baseKey + col] = scaleProportionalRect(
-                            topCols[col][0], yTop, topCols[col][1], yBot, refW, refH);
-                }
+        int[][] topCols = {
+                {70, 215}, {238, 382}, {405, 550}, {573, 718}, {741, 886}
+        };
+        int[] topRowBaseKeys = {0, 10, 20, 30};
+        for (int row = 0; row < topRows.length; row++) {
+            int yTop = topRows[row][0];
+            int yBot = topRows[row][1];
+            int baseKey = topRowBaseKeys[row];
+            for (int col = 0; col < topCols.length; col++) {
+                this.portraitKeyRects[baseKey + col] = scaleProportionalRect(
+                        topCols[col][0], yTop, topCols[col][1], yBot, refW, refH);
             }
-
-            int[][] bottomCols = {
-                    {69, 214}, {237, 382}, {405, 550}, {577, 721}, {740, 885}
-            };
-            int[][] bottomRows = {
-                    {1043, 1171},
-                    {1213, 1341},
-                    {1389, 1517},
-                    {1581, 1709}
-            };
-            int[] bottomRowBaseKeys = {5, 15, 25, 35};
-            for (int row = 0; row < bottomRows.length; row++) {
-                int yTop = bottomRows[row][0];
-                int yBot = bottomRows[row][1];
-                int baseKey = bottomRowBaseKeys[row];
-                for (int col = 0; col < bottomCols.length; col++) {
-                    int keyIndex = baseKey + col;
-                    if (keyIndex == 25) {
-                        this.portraitKeyRects[25] = scaleProportionalRect(
-                                bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
-                    } else if (keyIndex != 35) {
-                        this.portraitKeyRects[keyIndex] = scaleProportionalRect(
-                                bottomCols[col][0], yTop, bottomCols[col][1], yBot, refW, refH);
-                    }
-                }
-            }
-        } else {
-            initializeStandard40KeyLandscapeBounds();
         }
-    }
 
-    private void initializeKeyBounds15C() {
-        if (!this.calculatorActivity.isLandscape()) {
-            final int refW = 960;
-            final int refH = 1800;
-            this.portraitLogoRect = scaleProportionalRect(805, 35, 923, 185, refW, refH);
-
-            int[][] topCols = {
-                    {70, 215}, {238, 382}, {405, 550}, {573, 718}, {741, 886}
-            };
-            int[][] topRows = {
-                    {300, 428},
-                    {476, 604},
-                    {672, 800},
-                    {842, 970}
-            };
-            int[] topRowBaseKeys = {0, 10, 20, 30};
-            for (int row = 0; row < topRows.length; row++) {
-                int yTop = topRows[row][0];
-                int yBot = topRows[row][1];
-                int baseKey = topRowBaseKeys[row];
-                for (int col = 0; col < topCols.length; col++) {
-                    this.portraitKeyRects[baseKey + col] = scaleProportionalRect(
-                            topCols[col][0], yTop, topCols[col][1], yBot, refW, refH);
+        int[][] bottomCols = {
+                {69, 214}, {237, 382}, {405, 550}, {577, 721}, {740, 885}
+        };
+        int[] bottomRowBaseKeys = {5, 15, 25, 35};
+        for (int row = 0; row < bottomRows.length; row++) {
+            int yTop = bottomRows[row][0];
+            int yBot = bottomRows[row][1];
+            int baseKey = bottomRowBaseKeys[row];
+            for (int col = 0; col < bottomCols.length; col++) {
+                int keyIndex = baseKey + col;
+                if (keyIndex == 25) {
+                    this.portraitKeyRects[25] = scaleProportionalRect(
+                            bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
+                } else if (keyIndex != 35) {
+                    this.portraitKeyRects[keyIndex] = scaleProportionalRect(
+                            bottomCols[col][0], yTop, bottomCols[col][1], yBot, refW, refH);
                 }
             }
-
-            int[][] bottomCols = {
-                    {69, 214}, {237, 382}, {405, 550}, {577, 721}, {740, 885}
-            };
-            int[][] bottomRows = {
-                    {1024, 1152},
-                    {1210, 1338},
-                    {1388, 1516},
-                    {1580, 1708}
-            };
-            int[] bottomRowBaseKeys = {5, 15, 25, 35};
-            for (int row = 0; row < bottomRows.length; row++) {
-                int yTop = bottomRows[row][0];
-                int yBot = bottomRows[row][1];
-                int baseKey = bottomRowBaseKeys[row];
-                for (int col = 0; col < bottomCols.length; col++) {
-                    int keyIndex = baseKey + col;
-                    if (keyIndex == 25) {
-                        this.portraitKeyRects[25] = scaleProportionalRect(
-                                bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
-                    } else if (keyIndex != 35) {
-                        this.portraitKeyRects[keyIndex] = scaleProportionalRect(
-                                bottomCols[col][0], yTop, bottomCols[col][1], yBot, refW, refH);
-                    }
-                }
-            }
-        } else {
-            initializeStandard40KeyLandscapeBounds();
         }
     }
 
@@ -642,62 +584,6 @@ public class KeypadInput {
                 Math.round((this.scaledLayoutHeight * top) / (float) refHeight),
                 Math.round((this.scaledLayoutWidth * right) / (float) refWidth),
                 Math.round((this.scaledLayoutHeight * bottom) / (float) refHeight));
-    }
-
-    private void initializeKeyBounds12C() {
-        if (!this.calculatorActivity.isLandscape()) {
-            final int refW = 960;
-            final int refH = 1800;
-            this.portraitLogoRect = scaleProportionalRect(805, 45, 923, 180, refW, refH);
-
-            int[][] topCols = {
-                    {70, 215}, {238, 382}, {405, 550}, {573, 718}, {741, 886}
-            };
-            int[][] topRows = {
-                    {305, 433},
-                    {498, 626},
-                    {690, 818},
-                    {857, 985}
-            };
-            int[] topRowBaseKeys = {0, 10, 20, 30};
-            for (int row = 0; row < topRows.length; row++) {
-                int yTop = topRows[row][0];
-                int yBot = topRows[row][1];
-                int baseKey = topRowBaseKeys[row];
-                for (int col = 0; col < topCols.length; col++) {
-                    this.portraitKeyRects[baseKey + col] = scaleProportionalRect(
-                            topCols[col][0], yTop, topCols[col][1], yBot, refW, refH);
-                }
-            }
-
-            int[][] bottomCols = {
-                    {69, 214}, {237, 382}, {405, 550}, {577, 721}, {740, 885}
-            };
-            int[][] bottomRows = {
-                    {1039, 1167},
-                    {1207, 1335},
-                    {1387, 1515},
-                    {1579, 1707}
-            };
-            int[] bottomRowBaseKeys = {5, 15, 25, 35};
-            for (int row = 0; row < bottomRows.length; row++) {
-                int yTop = bottomRows[row][0];
-                int yBot = bottomRows[row][1];
-                int baseKey = bottomRowBaseKeys[row];
-                for (int col = 0; col < bottomCols.length; col++) {
-                    int keyIndex = baseKey + col;
-                    if (keyIndex == 25) {
-                        this.portraitKeyRects[25] = scaleProportionalRect(
-                                bottomCols[0][0], bottomRows[2][0], bottomCols[0][1], bottomRows[3][1], refW, refH);
-                    } else if (keyIndex != 35) {
-                        this.portraitKeyRects[keyIndex] = scaleProportionalRect(
-                                bottomCols[col][0], yTop, bottomCols[col][1], yBot, refW, refH);
-                    }
-                }
-            }
-        } else {
-            initializeStandard40KeyLandscapeBounds();
-        }
     }
 
     private void initializeStandard40KeyLandscapeBounds() {
@@ -793,11 +679,11 @@ public class KeypadInput {
         invalidateHighlightBounds();
     }
 
-    private static boolean isOnKey(CalculatorMode mode, int keyIndex) {
+    private static boolean isOnKey(int keyIndex) {
         return keyIndex == 30;
     }
 
-    private static int getShiftKind(CalculatorMode mode, int keyIndex) {
+    private static int getShiftKind(int keyIndex) {
         if (keyIndex == 31) {
             return SHIFT_F;
         }
@@ -807,8 +693,8 @@ public class KeypadInput {
         return SHIFT_NONE;
     }
 
-    private void recordShiftForKeyDown(CalculatorMode mode, int keyIndex) {
-        this.pendingShift = getShiftKind(mode, keyIndex);
+    private void recordShiftForKeyDown(int keyIndex) {
+        this.pendingShift = getShiftKind(keyIndex);
     }
 
     private boolean isHoldPreviewKey(CalculatorMode mode, int keyIndex) {
@@ -885,23 +771,22 @@ public class KeypadInput {
         if (this.activeKeyIndex == -1) {
             return;
         }
-        if (isOnKey(mode, this.activeKeyIndex)) {
+        if (isOnKey(this.activeKeyIndex)) {
             this.calculatorActivity.finish();
             return;
         }
-        recordShiftForKeyDown(mode, this.activeKeyIndex);
+        recordShiftForKeyDown(this.activeKeyIndex);
         this.isActiveKeyTriggered = true;
         handleKeyDown();
     }
 
     private void commitOrReleaseActiveKey() {
         clearKeyHighlight();
-        CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
         if (this.activeKeyIndex != -1) {
             if (this.isActiveKeyTriggered) {
                 handleKeyUp();
-            } else if (!isOnKey(mode, this.activeKeyIndex)) {
-                recordShiftForKeyDown(mode, this.activeKeyIndex);
+            } else if (!isOnKey(this.activeKeyIndex)) {
+                recordShiftForKeyDown(this.activeKeyIndex);
                 handleKeyDown();
                 handleKeyUp();
             }
@@ -913,8 +798,7 @@ public class KeypadInput {
 
     private void triggerActiveKey() {
         if (this.activeKeyIndex != -1) {
-            CalculatorMode mode = this.calculatorActivity.getCalculatorMode();
-            recordShiftForKeyDown(mode, this.activeKeyIndex);
+            recordShiftForKeyDown(this.activeKeyIndex);
             handleKeyDown();
             handleKeyUp();
         }
@@ -1071,11 +955,8 @@ public class KeypadInput {
                 new FrameLayout.LayoutParams(targetWidth, targetHeight, Gravity.CENTER);
         layoutView.setLayoutParams(layoutParams);
         this.scaledLayoutWidth = targetWidth;
-        this.horizontalMargin = Math.max(0, (screenWidth - targetWidth) / 2);
         this.scaledLayoutHeight = targetHeight;
-        this.verticalMargin = Math.max(0, (screenHeight - targetHeight) / 2);
         Log.d("ClassicCalc.Input", "mApplicationInstance.fullScreen:" + this.calculatorActivity.isFullScreen);
-        Log.d("ClassicCalc.Input", "marginWidth:marginHeight" + this.horizontalMargin + ":" + this.verticalMargin);
         this.calculatorActivity.setCalculatorDimensions(this.scaledLayoutWidth, this.scaledLayoutHeight);
         layoutView.requestLayout();
     }

@@ -24,7 +24,7 @@ public class LcdView extends View {
     int decimalPointOffsetY;
     int commaOffsetX;
     int commaOffsetY;
-    private Point[] digitOriginPoints;
+    private final Point digitOrigin = new Point();
     private Point[] indicatorPoints;
     int calculatorWidth;
     int calculatorHeight;
@@ -59,7 +59,6 @@ public class LcdView extends View {
         super(context, attributeSet);
         this.calculatorActivity = null;
         this.lastRawLcdData = "";
-        this.digitOriginPoints = new Point[1];
         this.indicatorPoints = new Point[11];
         this.calculatorWidth = 0;
         this.calculatorHeight = 0;
@@ -97,8 +96,8 @@ public class LcdView extends View {
                 this.segmentRenderer.drawChar(
                         canvas,
                         currentChar,
-                        (this.digitSpacingWidth * digitSlot) + this.digitOriginPoints[0].x,
-                        this.digitOriginPoints[0].y,
+                        (this.digitSpacingWidth * digitSlot) + this.digitOrigin.x,
+                        this.digitOrigin.y,
                         this.digitPaint);
                 charIndex++;
                 if (charIndex < digitsText.length()) {
@@ -169,13 +168,11 @@ public class LcdView extends View {
         this.segmentRenderer.configure(digitSizePx, undoSizePx);
 
         this.digitPaint.setStyle(Paint.Style.FILL);
-        this.digitPaint.setTextSize(digitSizePx);
         this.digitPaint.setAntiAlias(true);
         this.digitPaint.setColor(Color.rgb(40, 40, 40));
         this.digitPaint.setShadowLayer(2.0f, 1.0f, 1.0f, Color.rgb(100, 100, 100));
 
         this.prgmBarPaint.setStyle(Paint.Style.FILL);
-        this.prgmBarPaint.setTextSize(undoSizePx);
         this.prgmBarPaint.setAntiAlias(true);
         this.prgmBarPaint.setColor(Color.rgb(40, 40, 40));
 
@@ -183,10 +180,6 @@ public class LcdView extends View {
         this.indicatorPaint.setAntiAlias(true);
         this.indicatorPaint.setShadowLayer(1.0f, 1.0f, 1.0f, Color.rgb(100, 100, 100));
 
-        int horizontalPadding = Math.max(0, scaleHorizontal(0));
-        for (int index = 0; index < 1; index++) {
-            this.digitOriginPoints[index] = new Point();
-        }
         for (int index = 0; index < 11; index++) {
             this.indicatorPoints[index] = new Point();
         }
@@ -210,7 +203,7 @@ public class LcdView extends View {
                 this.decimalPointOffsetY = scaleVertical(35);
                 this.commaOffsetX = scaleHorizontal(31);
                 this.commaOffsetY = scaleVertical(35);
-                this.digitOriginPoints[0].set(scaleHorizontal(17) + horizontalPadding, scaleVertical(35));
+                this.digitOrigin.set(scaleHorizontal(17), scaleVertical(35));
 
                 this.indicatorPoints[0].set(scaleHorizontal(1), scaleVertical(35));
                 this.indicatorPoints[1].set(scaleHorizontal(1), scaleVertical(45));
@@ -228,12 +221,11 @@ public class LcdView extends View {
                 int digitBaseYOffset = verticalOffset - 1;
                 int indicatorBaseYOffset = verticalOffset + 6;
                 this.digitSpacingWidth = scaleHorizontal(22);
-                this.decimalPointOffsetX = scaleHorizontal(31) + horizontalPadding;
+                this.decimalPointOffsetX = scaleHorizontal(31);
                 this.decimalPointOffsetY = scaleVertical(verticalOffset + 33);
-                this.commaOffsetX = scaleHorizontal(31) + horizontalPadding;
+                this.commaOffsetX = scaleHorizontal(31);
                 this.commaOffsetY = scaleVertical(verticalOffset + 33);
-                int originX = scaleHorizontal(-5 + 22) + horizontalPadding;
-                this.digitOriginPoints[0].set(originX + horizontalPadding, scaleVertical(digitBaseYOffset + 34));
+                this.digitOrigin.set(scaleHorizontal(17), scaleVertical(digitBaseYOffset + 34));
 
                 int adjustedIndicatorBaseY = indicatorBaseYOffset - 2;
                 this.indicatorPoints[0].set(scaleHorizontal(1), scaleVertical(verticalOffset + 33));
@@ -256,7 +248,6 @@ public class LcdView extends View {
         int indicatorBaseYOffset;
         int digitBaseXOffset;
         int originX;
-        Point originPoint;
         Point prgmIndicatorPoint;
         int prgmIndicatorX;
         int indicatorRowY;
@@ -274,9 +265,9 @@ public class LcdView extends View {
             digitBaseYOffset = verticalOffset - 1;
             indicatorBaseYOffset = verticalOffset + 6;
             this.digitSpacingWidth = scaleHorizontal(22);
-            this.decimalPointOffsetX = scaleHorizontal(31) + horizontalPadding;
+            this.decimalPointOffsetX = scaleHorizontal(31);
             this.decimalPointOffsetY = scaleVertical(this.portraitVerticalOffset + 30);
-            this.commaOffsetX = scaleHorizontal(31) + horizontalPadding;
+            this.commaOffsetX = scaleHorizontal(31);
             this.commaOffsetY = scaleVertical(this.portraitVerticalOffset + 30);
             digitBaseXOffset = -5;
         }
@@ -292,13 +283,11 @@ public class LcdView extends View {
         this.indicatorLabels[9] = "C";
         this.indicatorLabels[10] = "PRGM";
         if (this.calculatorActivity.isLandscape()) {
-            originPoint = this.digitOriginPoints[0];
             originX = scaleHorizontal(digitBaseXOffset + 20);
         } else {
-            originPoint = this.digitOriginPoints[0];
-            originX = scaleHorizontal(digitBaseXOffset + 22) + horizontalPadding;
+            originX = scaleHorizontal(digitBaseXOffset + 22);
         }
-        originPoint.set(originX + horizontalPadding, scaleVertical(digitBaseYOffset + 31));
+        this.digitOrigin.set(originX, scaleVertical(digitBaseYOffset + 31));
         if (this.calculatorActivity.isLandscape()) {
             this.indicatorPoints[0].set(scaleHorizontal(17), scaleVertical(36));
             this.indicatorPoints[1].set(scaleHorizontal(16), scaleVertical(30));

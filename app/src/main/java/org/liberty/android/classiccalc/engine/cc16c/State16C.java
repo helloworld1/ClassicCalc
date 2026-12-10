@@ -247,16 +247,6 @@ public final class State16C {
         return (~absBits) & m;
     }
 
-    public void maskIntegerStackToWsize() {
-        long m = mask();
-        intX &= m;
-        intY &= m;
-        intZ &= m;
-        intT &= m;
-        intLstX &= m;
-        windowScroll = 0;
-    }
-
     /** Writes an integer value into 68-bit {@code I}, sign-extending if signed and negative. */
     public void writeIntI(long raw, int srcWsize, int compl) {
         long m = wordMask(srcWsize);

@@ -25,13 +25,4 @@
         <item>Point (1,234.56)</item>
         <item>Virgule (1.234,56)</item>
     </string-array>
-    <string-array name="sleep_array">
-        <item>Par défaut</item>
-        <item>5 min</item>
-        <item>10 min</item>
-        <item>15 min</item>
-        <item>30 min</item>
-        <item>1 h</item>
-        <item>Jamais</item>
-    </string-array>
 </resources>

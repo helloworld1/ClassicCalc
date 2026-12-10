@@ -25,13 +25,4 @@
         <item>ピリオド (1,234.56)</item>
         <item>カンマ (1.234,56)</item>
     </string-array>
-    <string-array name="sleep_array">
-        <item>デフォルト</item>
-        <item>5 分</item>
-        <item>10 分</item>
-        <item>15 分</item>
-        <item>30 分</item>
-        <item>1 時間</item>
-        <item>なし</item>
-    </string-array>
 </resources>

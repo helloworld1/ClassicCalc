@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C (Label A: R0 speichern, 1 addieren, zurückkehren):</string>
     <string name="Help_Step_Limits">&lt;b&gt;Schrittgrenzen&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Einstellungen</string>
-    <string name="Show">Anzeigen</string>
     <string name="Always_On">Immer eingeschaltet</string>
-    <string name="Sleep">Immer eingeschaltet</string>
     <string name="Sound">Ton</string>
     <string name="Decimal_Separator">Dezimaltrennzeichen</string>
     <string name="Vibration">Vibration</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">Version</string>
     <string name="Version_Code">Versionscode</string>
     <string name="Yes">Ja</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

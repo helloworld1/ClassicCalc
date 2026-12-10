@@ -25,13 +25,4 @@
         <item>小數點 (1,234.56)</item>
         <item>逗號 (1.234,56)</item>
     </string-array>
-    <string-array name="sleep_array">
-        <item>預設</item>
-        <item>5 分鐘</item>
-        <item>10 分鐘</item>
-        <item>15 分鐘</item>
-        <item>30 分鐘</item>
-        <item>1 小時</item>
-        <item>永不</item>
-    </string-array>
 </resources>

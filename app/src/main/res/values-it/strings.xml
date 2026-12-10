@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C (etichetta A: salva R0, somma 1, ritorna):</string>
     <string name="Help_Step_Limits">&lt;b&gt;Limiti di passi&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Impostazioni</string>
-    <string name="Show">Mostra</string>
     <string name="Always_On">Sempre attivo</string>
-    <string name="Sleep">Sempre attivo</string>
     <string name="Sound">Suoni</string>
     <string name="Decimal_Separator">Separatore decimale</string>
     <string name="Vibration">Vibrazione</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">Versione</string>
     <string name="Version_Code">Codice versione</string>
     <string name="Yes">Sì</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

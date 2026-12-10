@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C (label A: sla R0 op, tel 1 op, keer terug):</string>
     <string name="Help_Step_Limits">&lt;b&gt;Staplimieten&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Instellingen</string>
-    <string name="Show">Tonen</string>
     <string name="Always_On">Altijd aan</string>
-    <string name="Sleep">Altijd aan</string>
     <string name="Sound">Geluid</string>
     <string name="Decimal_Separator">Decimaalteken</string>
     <string name="Vibration">Trilling</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">Versie</string>
     <string name="Version_Code">Versiecode</string>
     <string name="Yes">Ja</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

@@ -7,13 +7,11 @@ import android.os.Bundle;
 
 public class Application_12c extends Application {
 
-    public static String filesDirPath;
     private int startedActivityCount = 0;
 
     @Override
     public void onCreate() {
         super.onCreate();
-        filesDirPath = getFilesDir().toString();
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle savedInstanceState) {

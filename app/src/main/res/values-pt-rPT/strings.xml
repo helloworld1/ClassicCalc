@@ -42,9 +42,7 @@
     <string name="Help_Example_15C_Caption">CC 15C (rótulo A: guardar R0, somar 1, regressar):</string>
     <string name="Help_Step_Limits">&lt;b&gt;Limites de passos&lt;/b&gt;: CC 12C (99), CC 12C Platinum (399), CC 15C (448), CC 16C (203).</string>
     <string name="Settings">Configurações</string>
-    <string name="Show">Mostrar</string>
     <string name="Always_On">Sempre ligado</string>
-    <string name="Sleep">Sempre ligado</string>
     <string name="Sound">Som</string>
     <string name="Decimal_Separator">Separador decimal</string>
     <string name="Vibration">Vibração</string>
@@ -53,5 +51,4 @@
     <string name="Version_Name">Versão</string>
     <string name="Version_Code">Código da versão</string>
     <string name="Yes">Sim</string>
-    <string name="status_bar_notification_info_overflow">999+</string>
 </resources>

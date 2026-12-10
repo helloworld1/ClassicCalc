@@ -1,14 +1,12 @@
 package org.liberty.android.classiccalc.engine.cc15c;
 
 import java.math.BigDecimal;
-import java.math.MathContext;
 import java.util.List;
 import org.liberty.android.classiccalc.engine.voyager.AbstractVoyagerEngine;
 import org.liberty.android.classiccalc.engine.voyager.CalcErrorException;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerKeys;
-import org.liberty.android.classiccalc.engine.voyager.VoyagerNumberEntry;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
 

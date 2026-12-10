@@ -2,11 +2,9 @@ package org.liberty.android.classiccalc.ui;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.graphics.Insets;
 import android.media.AudioManager;
 import android.os.Build;
@@ -21,7 +19,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ViewSwitcher;
-import java.util.Date;
 import java.util.EnumMap;
 import org.liberty.android.classiccalc.R;
 import org.liberty.android.classiccalc.engine.VoyagerEngine;
@@ -31,8 +28,6 @@ import org.liberty.android.classiccalc.engine.cc15c.Engine15C;
 import org.liberty.android.classiccalc.engine.cc16c.Engine16C;
 
 public class Calculator extends Activity {
-    static final int[] SLEEP_TIMEOUT_MS = {0, 300000, 600000, 900000, 1800000, 3600000};
-
     KeypadInput keypadInput;
     LcdView lcdView;
     CalculationThread calculationThread;
@@ -41,7 +36,6 @@ public class Calculator extends Activity {
     private int calculatorHeight;
     private boolean isRunningProgram;
     private String savedRunningLcdText;
-    boolean isKeepScreenOnSet;
 
     private CalculatorMode calculatorMode = CalculatorMode.CC_12C;
     private final EnumMap<CalculatorMode, VoyagerEngine> voyagerEngines =
@@ -49,7 +43,6 @@ public class Calculator extends Activity {
 
     boolean isCalculationThreadRunning = true;
     boolean isFullScreen = false;
-    Context context = this;
     DisplayMetrics displayMetrics = new DisplayMetrics();
     boolean isSoundEnabled = false;
     int vibrationLevel = 1;
@@ -57,9 +50,6 @@ public class Calculator extends Activity {
 
     @SuppressLint({"HandlerLeak"})
     Handler lcdUpdateHandler = new LcdUpdateHandler();
-    long lastInteractionTimeMs = 0;
-    Thread idleTimeoutThread = null;
-    boolean isIdleThreadRunning = true;
 
     class LcdUpdateHandler extends Handler {
         LcdUpdateHandler() {
@@ -71,61 +61,6 @@ public class Calculator extends Activity {
                 Calculator.this.lcdView.updateDisplayText((String) message.obj);
             }
             super.handleMessage(message);
-        }
-    }
-
-    class IdleTimeoutThread extends Thread {
-
-        class IdleCheckRunnable implements Runnable {
-            IdleCheckRunnable() {
-            }
-
-            @Override
-            public void run() {
-                long currentTimeMs = new Date().getTime();
-                int timeoutIndex = Calculator.this.getSleepTimeoutIndex();
-                if (timeoutIndex != 6) {
-                    Calculator activity = Calculator.this;
-                    if (currentTimeMs - activity.lastInteractionTimeMs >= Calculator.SLEEP_TIMEOUT_MS[timeoutIndex]) {
-                        if (activity.isKeepScreenOnSet) {
-                            Log.d("ClassicCalc.Calculator", "getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)");
-                            activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                            activity.isKeepScreenOnSet = false;
-                            if (timeoutIndex == 0) {
-                                activity.isIdleThreadRunning = false;
-                                return;
-                            }
-                            return;
-                        }
-                        return;
-                    }
-                }
-                double idleDurationMs = currentTimeMs - Calculator.this.lastInteractionTimeMs;
-                Log.d("ClassicCalc.Calculator", "Idle time:" + Math.round(idleDurationMs / 60000.0d) + " mins");
-                if (Calculator.this.isKeepScreenOnSet) {
-                    return;
-                }
-                Log.d("ClassicCalc.Calculator", "getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)");
-                Calculator.this.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                Calculator.this.isKeepScreenOnSet = true;
-            }
-        }
-
-        IdleTimeoutThread() {
-        }
-
-        @Override
-        public void run() {
-            while (Calculator.this.isIdleThreadRunning) {
-                try {
-                    Calculator.this.runOnUiThread(new IdleCheckRunnable());
-                    Thread.sleep(15000L);
-                } catch (InterruptedException unused) {
-                    Calculator.this.isKeepScreenOnSet = false;
-                    Log.d("ClassicCalc.Calculator", "Interrupted.");
-                }
-            }
-            Calculator.this.idleTimeoutThread = null;
         }
     }
 
@@ -332,10 +267,6 @@ public class Calculator extends Activity {
         return this.calculationThread;
     }
 
-    public void keyPressedCC15c(int keyCode, boolean isKeyUp) {
-        ensureVoyagerLoaded(CalculatorMode.CC_12C).keyPressed(keyCode, isKeyUp);
-    }
-
     int scaleTopMargin(int baseMargin) {
         double orientationDivisor;
         float densityDpi = this.displayMetrics.densityDpi;
@@ -351,36 +282,12 @@ public class Calculator extends Activity {
         return topMargin;
     }
 
-    int getLockViewSetting() {
-        return SettingsActivity.readLockViewSetting(
-                getSharedPreferences(SettingsActivity.PREFS_NAME, 0));
-    }
-
-    int getOrientationMode() {
-        return SettingsActivity.readOrientationMode(
-                getSharedPreferences(SettingsActivity.PREFS_NAME, 0));
-    }
-
     boolean isAlwaysOnEnabled() {
         return getSharedPreferences(SettingsActivity.PREFS_NAME, 0).getBoolean("AlwaysOn", false);
     }
 
     boolean isTriggerOnPress() {
         return this.keyTriggerMode == SettingsActivity.KEY_TRIGGER_ON_PRESS;
-    }
-
-    void applyAlwaysOnSetting(boolean enabled) {
-        if (enabled) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            this.isKeepScreenOnSet = true;
-        } else {
-            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            this.isKeepScreenOnSet = false;
-        }
-    }
-
-    int getSleepTimeoutIndex() {
-        return getSharedPreferences(SettingsActivity.PREFS_NAME, 0).getInt("Timeout", 0);
     }
 
     boolean isLandscape() {
@@ -510,11 +417,6 @@ public class Calculator extends Activity {
         Log.d("ClassicCalc.Calculator", "Stopping Clac Thread");
         stopCalculationThread();
         saveActiveCalcData();
-        Thread idleThread = this.idleTimeoutThread;
-        if (idleThread != null && idleThread.isAlive()) {
-            Log.d("ClassicCalc.Calculator", "Stopping idle thread.");
-            this.isIdleThreadRunning = false;
-        }
         super.onPause();
     }
 
@@ -581,25 +483,7 @@ public class Calculator extends Activity {
         this.lcdView.invalidate();
 
         SettingsActivity.applySavedOrientation(this, preferences);
-        applyAlwaysOnSetting(isAlwaysOnEnabled());
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d("ClassicCalc.Calculator", "onStart() called");
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        Log.d("ClassicCalc.Calculator", "onStop() called");
-    }
-
-    @Override
-    public void onUserInteraction() {
-        super.onUserInteraction();
-        this.lastInteractionTimeMs = new Date().getTime();
+        SettingsActivity.applyAlwaysOnSetting(this, isAlwaysOnEnabled());
     }
 
     void setCalculatorDimensions(int width, int height) {
@@ -607,24 +491,8 @@ public class Calculator extends Activity {
         this.calculatorHeight = height;
     }
 
-    public String resetCalcCC15c() {
-        return ensureVoyagerLoaded(CalculatorMode.CC_12C).resetCalc();
-    }
-
-    public String restoreCalcDataCC15c() {
-        return ensureVoyagerLoaded(CalculatorMode.CC_12C).restoreCalcData();
-    }
-
     void setRunningProgram(boolean running) {
         this.isRunningProgram = running;
-    }
-
-    public int saveCalcDataCC15c() {
-        return ensureVoyagerLoaded(CalculatorMode.CC_12C).saveCalcData();
-    }
-
-    public String swapDecimalSepCC12c() {
-        return ensureVoyagerLoaded(CalculatorMode.CC_12C).swapDecimalSep();
     }
 
     void setSavedRunningLcdText(String text) {

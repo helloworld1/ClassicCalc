@@ -79,9 +79,4 @@ public final class VoyagerBcd56Codec {
         word |= (long) (rawExp % 10) & 0xfL;
         return word;
     }
-
-    /** Reads a 2-digit packed BCD count ({@code 00..99}) from the given nibble-aligned byte in a word. */
-    public static int readByte(byte[] data, int wordOffset, int byteIndex) {
-        return data[wordOffset + byteIndex] & 0xff;
-    }
 }
