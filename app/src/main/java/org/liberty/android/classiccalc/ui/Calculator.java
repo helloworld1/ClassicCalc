@@ -1,6 +1,5 @@
 package org.liberty.android.classiccalc.ui;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -10,6 +9,7 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -19,7 +19,10 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.ViewSwitcher;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import org.liberty.android.classiccalc.R;
 import org.liberty.android.classiccalc.engine.VoyagerEngine;
 import org.liberty.android.classiccalc.engine.cc12c.Engine12C;
@@ -35,62 +38,71 @@ public class Calculator extends Activity {
     private int calculatorWidth;
     private int calculatorHeight;
     private boolean isRunningProgram;
-    private String savedRunningLcdText;
+    private boolean isEngineReady = false;
+    private int resumeGeneration = 0;
 
     private CalculatorMode calculatorMode = CalculatorMode.CC_12C;
     private final EnumMap<CalculatorMode, VoyagerEngine> voyagerEngines =
             new EnumMap<>(CalculatorMode.class);
 
-    boolean isCalculationThreadRunning = true;
+    volatile boolean isCalculationThreadRunning = false;
     boolean isFullScreen = false;
     DisplayMetrics displayMetrics = new DisplayMetrics();
     boolean isSoundEnabled = false;
     int vibrationLevel = 1;
     int keyTriggerMode = SettingsActivity.KEY_TRIGGER_ON_RELEASE;
 
-    @SuppressLint({"HandlerLeak"})
-    Handler lcdUpdateHandler = new LcdUpdateHandler();
+    private final Handler lcdUpdateHandler = new LcdUpdateHandler(this);
 
-    class LcdUpdateHandler extends Handler {
-        LcdUpdateHandler() {
+    private static final class LcdUpdateHandler extends Handler {
+        private final WeakReference<Calculator> activityRef;
+
+        LcdUpdateHandler(Calculator activity) {
+            super(Looper.getMainLooper());
+            this.activityRef = new WeakReference<>(activity);
         }
 
         @Override
         public void handleMessage(Message message) {
-            if (message.what == 1 && Calculator.this.lcdView != null) {
-                Calculator.this.lcdView.updateDisplayText((String) message.obj);
+            Calculator activity = this.activityRef.get();
+            if (activity != null && message.what == 1 && activity.lcdView != null) {
+                activity.lcdView.updateDisplayText((String) message.obj);
             }
             super.handleMessage(message);
         }
     }
 
-    private VoyagerEngine ensureVoyagerLoaded(CalculatorMode mode) {
-        VoyagerEngine engine = this.voyagerEngines.get(mode);
-        if (engine == null) {
-            String statePath = mode.getStateFilePath(this);
-            VoyagerEngine.Callback callback = new VoyagerEngine.Callback() {
-                @Override
-                public int handleKeybuffer(int command) {
-                    return Calculator.this.handleKeybuffer(command);
-                }
+    private VoyagerEngine ensureVoyagerLoaded(final CalculatorMode mode) {
+        synchronized (this.voyagerEngines) {
+            VoyagerEngine engine = this.voyagerEngines.get(mode);
+            if (engine == null) {
+                String statePath = mode.getStateFilePath(this);
+                VoyagerEngine.Callback callback = new VoyagerEngine.Callback() {
+                    @Override
+                    public int handleKeybuffer(int command) {
+                        return Calculator.this.handleKeybuffer(command);
+                    }
 
-                @Override
-                public void updateLcd(String lcdText) {
-                    Calculator.this.updateLcd(lcdText);
+                    @Override
+                    public void updateLcd(String lcdText) {
+                        if (mode == Calculator.this.calculatorMode) {
+                            Calculator.this.updateLcd(lcdText);
+                        }
+                    }
+                };
+                if (mode == CalculatorMode.CC_12C) {
+                    engine = new Engine12C(statePath, callback);
+                } else if (mode == CalculatorMode.CC_12CP) {
+                    engine = new Engine12CP(statePath, callback);
+                } else if (mode == CalculatorMode.CC_15C) {
+                    engine = new Engine15C(statePath, callback);
+                } else {
+                    engine = new Engine16C(statePath, callback);
                 }
-            };
-            if (mode == CalculatorMode.CC_12C) {
-                engine = new Engine12C(statePath, callback);
-            } else if (mode == CalculatorMode.CC_12CP) {
-                engine = new Engine12CP(statePath, callback);
-            } else if (mode == CalculatorMode.CC_15C) {
-                engine = new Engine15C(statePath, callback);
-            } else {
-                engine = new Engine16C(statePath, callback);
+                this.voyagerEngines.put(mode, engine);
             }
-            this.voyagerEngines.put(mode, engine);
+            return engine;
         }
-        return engine;
     }
 
     private VoyagerEngine ensureActiveEngine() {
@@ -165,56 +177,8 @@ public class Calculator extends Activity {
         return ensureActiveEngine().isDisplayBlinking();
     }
 
-    String resetActiveCalc() {
-        return ensureActiveEngine().resetCalc();
-    }
-
-    String restoreActiveCalcData() {
-        return ensureActiveEngine().restoreCalcData();
-    }
-
-    int saveActiveCalcData() {
-        return ensureActiveEngine().saveCalcData();
-    }
-
-    String swapActiveDecimalSep() {
-        return ensureActiveEngine().swapDecimalSep();
-    }
-
-    private void swapDecimalSepForMode(CalculatorMode mode) {
-        VoyagerEngine engine = ensureVoyagerLoaded(mode);
-        engine.restoreCalcData();
-        engine.swapDecimalSep();
-        engine.saveCalcData();
-    }
-
-    private void stopCalculationThread() {
-        this.isCalculationThreadRunning = false;
-        if (this.keypadInput != null) {
-            this.keypadInput.releaseActiveKey();
-        }
-        CalculationThread calcThread = this.calculationThread;
-        if (calcThread != null) {
-            synchronized (calcThread) {
-                calcThread.notify();
-            }
-            try {
-                calcThread.join(50L);
-            } catch (InterruptedException unused) {
-            }
-            if (calcThread.isAlive() && calcThread.isExecuting && this.keypadInput != null) {
-                Log.d("ClassicCalc.Calculator", "Sending 'Enter' Key to abort calculation");
-                this.keypadInput.activeKeyIndex = 25;
-                this.keypadInput.handleKeyDown();
-                this.keypadInput.handleKeyUp();
-                this.keypadInput.activeKeyIndex = -1;
-                try {
-                    calcThread.join(1000L);
-                } catch (InterruptedException unused) {
-                }
-            }
-            this.calculationThread = null;
-        }
+    boolean isEngineReady() {
+        return this.isEngineReady;
     }
 
     void startCalculationThread() {
@@ -254,10 +218,6 @@ public class Calculator extends Activity {
 
     boolean isRunningProgram() {
         return this.isRunningProgram;
-    }
-
-    String getSavedRunningLcdText() {
-        return this.savedRunningLcdText;
     }
 
     CalculationThread getCalculationThread() {
@@ -314,6 +274,9 @@ public class Calculator extends Activity {
         if (this.keypadInput != null) {
             this.keypadInput.detachOverlayView();
             this.keypadInput = null;
+        }
+        if (this.lcdView != null) {
+            this.lcdView.stopAnimations();
         }
         this.lcdView = null;
         updateStatusBarForOrientation();
@@ -408,6 +371,10 @@ public class Calculator extends Activity {
     @Override
     protected void onDestroy() {
         Log.d("ClassicCalc.Calculator", "App closing...");
+        this.lcdUpdateHandler.removeCallbacksAndMessages(null);
+        if (this.lcdView != null) {
+            this.lcdView.stopAnimations();
+        }
         super.onDestroy();
     }
 
@@ -415,8 +382,44 @@ public class Calculator extends Activity {
     protected void onPause() {
         Log.d("ClassicCalc.Calculator", "Pausing app...");
         Log.d("ClassicCalc.Calculator", "Stopping Clac Thread");
-        stopCalculationThread();
-        saveActiveCalcData();
+        this.resumeGeneration++;
+        final boolean shouldSave = this.isEngineReady;
+        this.isEngineReady = false;
+        if (this.lcdView != null) {
+            this.lcdView.stopAnimations();
+        }
+        this.isCalculationThreadRunning = false;
+        if (this.keypadInput != null) {
+            this.keypadInput.releaseActiveKey();
+        }
+        final CalculationThread oldThread = this.calculationThread;
+        this.calculationThread = null;
+        final VoyagerEngine engineToSave = ensureActiveEngine();
+        if (oldThread != null) {
+            if (oldThread.isExecuting) {
+                Log.d("ClassicCalc.Calculator", "Sending 'Enter' Key to abort calculation");
+                engineToSave.keyPressed(25, false);
+                engineToSave.keyPressed(25, true);
+            }
+            oldThread.requestStop();
+        }
+        if (oldThread != null || shouldSave) {
+            Application_12c.getStateIoExecutor().execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (oldThread != null) {
+                        try {
+                            oldThread.join(1000L);
+                        } catch (InterruptedException unused) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }
+                    if (shouldSave) {
+                        engineToSave.saveCalcData();
+                    }
+                }
+            });
+        }
         super.onPause();
     }
 
@@ -443,47 +446,99 @@ public class Calculator extends Activity {
             if (this.lcdView != null) {
                 this.lcdView.initializeLayout(this);
                 updateLcdMargins(this.lcdView);
+                this.lcdView.clearDisplay();
             }
             if (this.viewSwitcher != null) {
                 this.viewSwitcher.requestLayout();
             }
         }
 
+        SharedPreferences.Editor editor = null;
         for (CalculatorMode mode : CalculatorMode.values()) {
             String pendingReloadKey = SettingsActivity.getPendingProgramReloadPrefKey(mode);
             if (preferences.getBoolean(pendingReloadKey, false)) {
-                preferences.edit().putBoolean(pendingReloadKey, false).commit();
+                if (editor == null) {
+                    editor = preferences.edit();
+                }
+                editor.putBoolean(pendingReloadKey, false);
                 if (mode != this.calculatorMode) {
-                    this.voyagerEngines.remove(mode);
+                    synchronized (this.voyagerEngines) {
+                        this.voyagerEngines.remove(mode);
+                    }
                 }
             }
         }
 
-        String lcdText = restoreActiveCalcData();
-        if (preferences.getBoolean(SettingsActivity.PREF_PENDING_RESET, false)) {
-            preferences.edit().putBoolean(SettingsActivity.PREF_PENDING_RESET, false).commit();
-            lcdText = resetActiveCalc();
-            saveActiveCalcData();
+        final boolean pendingReset =
+                preferences.getBoolean(SettingsActivity.PREF_PENDING_RESET, false);
+        if (pendingReset) {
+            if (editor == null) {
+                editor = preferences.edit();
+            }
+            editor.putBoolean(SettingsActivity.PREF_PENDING_RESET, false);
         }
+
+        final List<CalculatorMode> pendingSwapModes = new ArrayList<>();
         for (CalculatorMode mode : CalculatorMode.values()) {
             String pendingSwapKey = SettingsActivity.getPendingDecimalSwapPrefKey(mode);
             if (preferences.getBoolean(pendingSwapKey, false)) {
-                preferences.edit().putBoolean(pendingSwapKey, false).commit();
-                if (mode == this.calculatorMode) {
-                    lcdText = swapActiveDecimalSep();
-                    saveActiveCalcData();
-                } else {
-                    swapDecimalSepForMode(mode);
+                if (editor == null) {
+                    editor = preferences.edit();
                 }
+                editor.putBoolean(pendingSwapKey, false);
+                pendingSwapModes.add(mode);
             }
         }
-
-        startCalculationThread();
-        this.lcdView.updateDisplayText(lcdText);
-        this.lcdView.invalidate();
+        if (editor != null) {
+            editor.apply();
+        }
 
         SettingsActivity.applySavedOrientation(this, preferences);
         SettingsActivity.applyAlwaysOnSetting(this, isAlwaysOnEnabled());
+
+        this.isEngineReady = false;
+        final int generation = ++this.resumeGeneration;
+        final CalculatorMode targetMode = this.calculatorMode;
+        final VoyagerEngine activeEngine = ensureVoyagerLoaded(targetMode);
+
+        Application_12c.getStateIoExecutor().execute(new Runnable() {
+            @Override
+            public void run() {
+                String lcdText = activeEngine.restoreCalcData();
+                if (pendingReset) {
+                    lcdText = activeEngine.resetCalc();
+                    activeEngine.saveCalcData();
+                }
+                for (CalculatorMode mode : pendingSwapModes) {
+                    if (mode == targetMode) {
+                        lcdText = activeEngine.swapDecimalSep();
+                        activeEngine.saveCalcData();
+                    } else {
+                        VoyagerEngine otherEngine = ensureVoyagerLoaded(mode);
+                        otherEngine.restoreCalcData();
+                        otherEngine.swapDecimalSep();
+                        otherEngine.saveCalcData();
+                    }
+                }
+                final String finalLcdText = lcdText;
+                Calculator.this.lcdUpdateHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (generation != Calculator.this.resumeGeneration
+                                || isFinishing()
+                                || isDestroyed()) {
+                            return;
+                        }
+                        Calculator.this.isEngineReady = true;
+                        startCalculationThread();
+                        if (Calculator.this.lcdView != null) {
+                            Calculator.this.lcdView.updateDisplayText(finalLcdText);
+                            Calculator.this.lcdView.invalidate();
+                        }
+                    }
+                });
+            }
+        });
     }
 
     void setCalculatorDimensions(int width, int height) {
@@ -493,9 +548,5 @@ public class Calculator extends Activity {
 
     void setRunningProgram(boolean running) {
         this.isRunningProgram = running;
-    }
-
-    void setSavedRunningLcdText(String text) {
-        this.savedRunningLcdText = text;
     }
 }

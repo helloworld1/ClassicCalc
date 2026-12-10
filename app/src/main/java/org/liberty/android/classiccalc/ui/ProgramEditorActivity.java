@@ -2,6 +2,7 @@ package org.liberty.android.classiccalc.ui;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ContentResolver;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,6 +10,8 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.Html;
 import android.text.TextWatcher;
@@ -59,6 +62,9 @@ public class ProgramEditorActivity extends Activity {
     private AlertDialog activeDialog;
     private Object backInvokedCallback;
     private boolean backCallbackRegistered = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private boolean isIoInProgress = false;
+    private boolean isInitialLoading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -135,8 +141,10 @@ public class ProgramEditorActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(STATE_LAST_APPLIED_TEXT, this.lastAppliedText);
-        outState.putInt(STATE_CURRENT_STEP_COUNT, this.currentStepCount);
+        if (!this.isInitialLoading) {
+            outState.putString(STATE_LAST_APPLIED_TEXT, this.lastAppliedText);
+            outState.putInt(STATE_CURRENT_STEP_COUNT, this.currentStepCount);
+        }
         if (this.pendingSaveContent != null) {
             outState.putString(STATE_PENDING_SAVE_CONTENT, this.pendingSaveContent);
             outState.putInt(STATE_PENDING_SAVE_STEP_COUNT, this.pendingSaveStepCount);
@@ -145,6 +153,7 @@ public class ProgramEditorActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        this.mainHandler.removeCallbacksAndMessages(null);
         dismissActiveDialog();
         unregisterPredictiveBackCallback();
         super.onDestroy();
@@ -165,10 +174,18 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private boolean hasUnsavedChanges() {
-        if (this.programEditText == null) {
+        if (this.programEditText == null || this.isInitialLoading) {
             return false;
         }
         return !this.programEditText.getText().toString().equals(this.lastAppliedText);
+    }
+
+    private void setIoInProgress(boolean inProgress) {
+        this.isIoInProgress = inProgress;
+        if (this.programEditText != null) {
+            this.programEditText.setEnabled(!this.isInitialLoading);
+        }
+        updateModifiedUiState();
     }
 
     private void updateSubtitleAndModifiedState() {
@@ -181,8 +198,9 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private void updateModifiedUiState() {
-        boolean modified = hasUnsavedChanges();
+        boolean modified = !this.isIoInProgress && hasUnsavedChanges();
         if (this.applyButton != null) {
+            this.applyButton.setEnabled(!this.isIoInProgress);
             this.applyButton.setAlpha(modified ? 1.0f : 0.5f);
         }
         if (modified) {
@@ -221,26 +239,51 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private void loadInMemoryProgramIntoEditor() {
-        try {
-            ProgramSerializer.SaveResult result = ProgramSerializer.exportFromStateFile(
-                    this.currentMode.serializerMode, this.currentMode.getStateFilePath(this));
-            this.currentStepCount = result.stepCount;
-            this.lastAppliedText = result.content;
-            if (this.programEditText != null) {
-                this.programEditText.setText(result.content);
-                this.programEditText.setSelection(this.programEditText.getText().length());
+        final ProgramSerializer.Mode serializerMode = this.currentMode.serializerMode;
+        final String statePath = this.currentMode.getStateFilePath(this);
+        this.isInitialLoading = true;
+        setIoInProgress(true);
+        Application_12c.getStateIoExecutor().execute(new Runnable() {
+            @Override
+            public void run() {
+                int stepCount = 0;
+                String content;
+                try {
+                    ProgramSerializer.SaveResult result =
+                            ProgramSerializer.exportFromStateFile(serializerMode, statePath);
+                    stepCount = result.stepCount;
+                    content = result.content;
+                } catch (Exception unused) {
+                    content = "; Mode: " + serializerMode.headerLabel + "\n";
+                }
+                final int finalStepCount = stepCount;
+                final String finalContent = content;
+                ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        ProgramEditorActivity.this.isInitialLoading = false;
+                        ProgramEditorActivity.this.currentStepCount = finalStepCount;
+                        ProgramEditorActivity.this.lastAppliedText = finalContent;
+                        if (ProgramEditorActivity.this.programEditText != null) {
+                            ProgramEditorActivity.this.programEditText.setText(finalContent);
+                            ProgramEditorActivity.this.programEditText.setSelection(
+                                    ProgramEditorActivity.this.programEditText.getText().length());
+                        }
+                        setIoInProgress(false);
+                        updateSubtitleAndModifiedState();
+                    }
+                });
             }
-        } catch (Exception unused) {
-            String fallback = "; Mode: " + this.currentMode.serializerMode.headerLabel + "\n";
-            this.currentStepCount = 0;
-            this.lastAppliedText = fallback;
-            if (this.programEditText != null) {
-                this.programEditText.setText(fallback);
-            }
-        }
+        });
     }
 
     private void showOverflowMenu(View anchor) {
+        if (this.isIoInProgress) {
+            return;
+        }
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenuInflater().inflate(R.menu.program_editor_menu, popup.getMenu());
         popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -270,7 +313,7 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private void requestApplyEditorChanges(final boolean closeAfterSuccess) {
-        if (this.programEditText == null) {
+        if (this.isIoInProgress || this.programEditText == null) {
             return;
         }
         final String text = this.programEditText.getText().toString();
@@ -291,72 +334,120 @@ public class ProgramEditorActivity extends Activity {
         }
     }
 
-    private boolean commitProgramToCalculator(
-            String text,
-            boolean allowEmpty,
-            boolean replaceEditorWithNormalized,
-            boolean closeAfterSuccess,
-            boolean isFromFileLoad) {
-        String statePath = this.currentMode.getStateFilePath(this);
-        try {
-            ProgramSerializer.SaveResult normalized = ProgramSerializer.saveToStateFile(
-                    this.currentMode.serializerMode, statePath, text, allowEmpty);
-            int stepCount = normalized.stepCount;
-
-            getSharedPreferences(SettingsActivity.PREFS_NAME, 0)
-                    .edit()
-                    .putBoolean(
-                            SettingsActivity.getPendingProgramReloadPrefKey(this.currentMode),
-                            true)
-                    .commit();
-
-            this.currentStepCount = stepCount;
-            String newEditorText = replaceEditorWithNormalized ? normalized.content : text;
-            this.lastAppliedText = newEditorText;
-            if (this.programEditText != null
-                    && !this.programEditText.getText().toString().equals(newEditorText)) {
-                this.programEditText.setText(newEditorText);
-                this.programEditText.setSelection(this.programEditText.getText().length());
-            }
-            updateSubtitleAndModifiedState();
-
-            if (isFromFileLoad) {
-                Toast.makeText(
-                                this,
-                                getString(R.string.Program_Loaded, stepCount),
-                                Toast.LENGTH_SHORT)
-                        .show();
-            } else if (stepCount == 0) {
-                Toast.makeText(this, R.string.Program_Cleared, Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(
-                                this,
-                                getString(R.string.Program_Applied, stepCount),
-                                Toast.LENGTH_SHORT)
-                        .show();
-            }
-
-            if (closeAfterSuccess) {
-                finish();
-            }
-            return true;
-        } catch (ProgramSerializer.ProgramLoadException e) {
-            if (isFromFileLoad && this.programEditText != null) {
-                // Place loaded text into editor so the user can inspect and fix the line error.
-                this.programEditText.setText(text);
-                this.programEditText.setSelection(0);
-                updateModifiedUiState();
-            }
-            showProgramErrorDialog(getString(R.string.Program_Load_Failed), e.getMessage());
-            return false;
-        } catch (Exception e) {
-            showProgramErrorDialog(getString(R.string.Program_Load_Failed), e.getMessage());
-            return false;
+    private void commitProgramToCalculator(
+            final String text,
+            final boolean allowEmpty,
+            final boolean replaceEditorWithNormalized,
+            final boolean closeAfterSuccess,
+            final boolean isFromFileLoad) {
+        if (this.isIoInProgress) {
+            return;
         }
+        final ProgramSerializer.Mode serializerMode = this.currentMode.serializerMode;
+        final String statePath = this.currentMode.getStateFilePath(this);
+        final CalculatorMode targetMode = this.currentMode;
+        setIoInProgress(true);
+        Application_12c.getStateIoExecutor().execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final ProgramSerializer.SaveResult normalized =
+                            ProgramSerializer.saveToStateFile(
+                                    serializerMode, statePath, text, allowEmpty);
+                    final int stepCount = normalized.stepCount;
+                    getApplicationContext()
+                            .getSharedPreferences(SettingsActivity.PREFS_NAME, 0)
+                            .edit()
+                            .putBoolean(
+                                    SettingsActivity.getPendingProgramReloadPrefKey(targetMode),
+                                    true)
+                            .apply();
+                    ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            ProgramEditorActivity.this.currentStepCount = stepCount;
+                            String newEditorText =
+                                    replaceEditorWithNormalized ? normalized.content : text;
+                            ProgramEditorActivity.this.lastAppliedText = newEditorText;
+                            if (ProgramEditorActivity.this.programEditText != null
+                                    && !ProgramEditorActivity.this.programEditText
+                                            .getText()
+                                            .toString()
+                                            .equals(newEditorText)) {
+                                ProgramEditorActivity.this.programEditText.setText(newEditorText);
+                                ProgramEditorActivity.this.programEditText.setSelection(
+                                        ProgramEditorActivity.this.programEditText
+                                                .getText()
+                                                .length());
+                            }
+                            setIoInProgress(false);
+                            updateSubtitleAndModifiedState();
+
+                            if (isFromFileLoad) {
+                                Toast.makeText(
+                                                ProgramEditorActivity.this,
+                                                getString(R.string.Program_Loaded, stepCount),
+                                                Toast.LENGTH_SHORT)
+                                        .show();
+                            } else if (stepCount == 0) {
+                                Toast.makeText(
+                                                ProgramEditorActivity.this,
+                                                R.string.Program_Cleared,
+                                                Toast.LENGTH_SHORT)
+                                        .show();
+                            } else {
+                                Toast.makeText(
+                                                ProgramEditorActivity.this,
+                                                getString(R.string.Program_Applied, stepCount),
+                                                Toast.LENGTH_SHORT)
+                                        .show();
+                            }
+
+                            if (closeAfterSuccess) {
+                                finish();
+                            }
+                        }
+                    });
+                } catch (final ProgramSerializer.ProgramLoadException e) {
+                    ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            if (isFromFileLoad
+                                    && ProgramEditorActivity.this.programEditText != null) {
+                                // Place loaded text into editor so the user can inspect and fix the line error.
+                                ProgramEditorActivity.this.programEditText.setText(text);
+                                ProgramEditorActivity.this.programEditText.setSelection(0);
+                            }
+                            setIoInProgress(false);
+                            showProgramErrorDialog(
+                                    getString(R.string.Program_Load_Failed), e.getMessage());
+                        }
+                    });
+                } catch (final Exception e) {
+                    ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            setIoInProgress(false);
+                            showProgramErrorDialog(
+                                    getString(R.string.Program_Load_Failed), e.getMessage());
+                        }
+                    });
+                }
+            }
+        });
     }
 
     private void startSaveProgramFlow() {
-        if (this.programEditText == null) {
+        if (this.isIoInProgress || this.programEditText == null) {
             return;
         }
         String editorText = this.programEditText.getText().toString();
@@ -387,6 +478,9 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private void startLoadProgramFlow() {
+        if (this.isIoInProgress) {
+            return;
+        }
         try {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -404,56 +498,113 @@ public class ProgramEditorActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
-        Uri uri = data.getData();
+        final Uri uri = data.getData();
         if (requestCode == REQUEST_SAVE_PROGRAM) {
-            if (this.pendingSaveContent == null) {
+            if (this.pendingSaveContent == null || this.isIoInProgress) {
                 return;
             }
-            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                if (os == null) {
-                    throw new IOException("Unable to open output stream");
-                }
-                os.write(this.pendingSaveContent.getBytes(StandardCharsets.UTF_8));
-                os.flush();
-                Toast.makeText(
-                                this,
-                                getString(R.string.Program_Saved, this.pendingSaveStepCount),
-                                Toast.LENGTH_SHORT)
-                        .show();
-            } catch (Exception unused) {
-                Toast.makeText(this, R.string.Program_Save_Failed, Toast.LENGTH_SHORT).show();
-            } finally {
-                this.pendingSaveContent = null;
-                this.pendingSaveStepCount = 0;
-            }
-        } else if (requestCode == REQUEST_LOAD_PROGRAM) {
-            final String content;
-            try {
-                content = readTextFromUri(uri);
-            } catch (Exception e) {
-                showProgramErrorDialog(getString(R.string.Program_Load_Failed), e.getMessage());
-                return;
-            }
-            ProgramSerializer.Mode fileMode = ProgramSerializer.parseHeaderMode(content);
-            ProgramSerializer.Mode targetMode = this.currentMode.serializerMode;
-            if (fileMode != null && fileMode != targetMode) {
-                showModeMismatchConfirmDialog(
-                        fileMode,
-                        targetMode,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                commitProgramToCalculator(content, false, false, false, true);
+            final String contentToSave = this.pendingSaveContent;
+            final int stepCountToSave = this.pendingSaveStepCount;
+            this.pendingSaveContent = null;
+            this.pendingSaveStepCount = 0;
+            final ContentResolver resolver = getApplicationContext().getContentResolver();
+            setIoInProgress(true);
+            Application_12c.getStateIoExecutor().execute(new Runnable() {
+                @Override
+                public void run() {
+                    boolean savedOk = false;
+                    try (OutputStream os = resolver.openOutputStream(uri)) {
+                        if (os == null) {
+                            throw new IOException("Unable to open output stream");
+                        }
+                        os.write(contentToSave.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                        savedOk = true;
+                    } catch (Exception unused) {
+                    }
+                    final boolean finalSavedOk = savedOk;
+                    ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
                             }
-                        });
-            } else {
-                commitProgramToCalculator(content, false, false, false, true);
+                            setIoInProgress(false);
+                            if (finalSavedOk) {
+                                Toast.makeText(
+                                                ProgramEditorActivity.this,
+                                                getString(R.string.Program_Saved, stepCountToSave),
+                                                Toast.LENGTH_SHORT)
+                                        .show();
+                            } else {
+                                Toast.makeText(
+                                                ProgramEditorActivity.this,
+                                                R.string.Program_Save_Failed,
+                                                Toast.LENGTH_SHORT)
+                                        .show();
+                            }
+                        }
+                    });
+                }
+            });
+        } else if (requestCode == REQUEST_LOAD_PROGRAM) {
+            if (this.isIoInProgress) {
+                return;
             }
+            final ContentResolver resolver = getApplicationContext().getContentResolver();
+            setIoInProgress(true);
+            Application_12c.getStateIoExecutor().execute(new Runnable() {
+                @Override
+                public void run() {
+                    String loadedContent = null;
+                    String errorMsg = null;
+                    try {
+                        loadedContent = readTextFromUri(resolver, uri);
+                    } catch (Exception e) {
+                        errorMsg = e.getMessage();
+                    }
+                    final String finalContent = loadedContent;
+                    final String finalErrorMsg = errorMsg;
+                    ProgramEditorActivity.this.mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            setIoInProgress(false);
+                            if (finalErrorMsg != null || finalContent == null) {
+                                showProgramErrorDialog(
+                                        getString(R.string.Program_Load_Failed), finalErrorMsg);
+                                return;
+                            }
+                            ProgramSerializer.Mode fileMode =
+                                    ProgramSerializer.parseHeaderMode(finalContent);
+                            ProgramSerializer.Mode targetMode =
+                                    ProgramEditorActivity.this.currentMode.serializerMode;
+                            if (fileMode != null && fileMode != targetMode) {
+                                showModeMismatchConfirmDialog(
+                                        fileMode,
+                                        targetMode,
+                                        new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                commitProgramToCalculator(
+                                                        finalContent, false, false, false, true);
+                                            }
+                                        });
+                            } else {
+                                commitProgramToCalculator(
+                                        finalContent, false, false, false, true);
+                            }
+                        }
+                    });
+                }
+            });
         }
     }
 
-    private String readTextFromUri(Uri uri) throws IOException {
-        try (InputStream is = getContentResolver().openInputStream(uri)) {
+    private String readTextFromUri(ContentResolver resolver, Uri uri) throws IOException {
+        try (InputStream is = resolver.openInputStream(uri)) {
             if (is == null) {
                 throw new IOException("Unable to open selected file.");
             }
@@ -473,6 +624,9 @@ public class ProgramEditorActivity extends Activity {
     }
 
     private void showClearProgramConfirmDialog() {
+        if (this.isIoInProgress) {
+            return;
+        }
         dismissActiveDialog();
         this.activeDialog = new AlertDialog.Builder(this, R.style.SettingsDialogTheme)
                 .setIcon((Drawable) null)

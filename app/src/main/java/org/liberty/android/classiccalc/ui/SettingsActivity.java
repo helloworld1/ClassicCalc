@@ -523,7 +523,7 @@ public class SettingsActivity extends Activity
                 return;
             }
             this.currentMode = selectedMode;
-            preferences.edit().putInt("CalcMode", selectedMode.index).commit();
+            preferences.edit().putInt("CalcMode", selectedMode.index).apply();
             int modeDecimalSepIndex = readDecimalSeparatorIndex(preferences, selectedMode);
             this.decimalSeparatorIndex = modeDecimalSepIndex;
             if (this.decimalSeparatorSpinner != null) {
@@ -542,7 +542,7 @@ public class SettingsActivity extends Activity
                 return;
             }
             this.vibrationLevel = position;
-            preferences.edit().putInt("VibrationLevel", position).commit();
+            preferences.edit().putInt("VibrationLevel", position).apply();
             triggerVibrationForLevel(this.vibrator, position);
             return;
         }
@@ -551,7 +551,7 @@ public class SettingsActivity extends Activity
                 return;
             }
             this.keyTriggerMode = position;
-            preferences.edit().putInt(PREF_KEY_TRIGGER, position).commit();
+            preferences.edit().putInt(PREF_KEY_TRIGGER, position).apply();
             return;
         }
         if (parent == this.decimalSeparatorSpinner) {
@@ -568,7 +568,7 @@ public class SettingsActivity extends Activity
                 preferences.edit()
                         .putBoolean(swapKey, useComma)
                         .putBoolean(pendingKey, !wasPending)
-                        .commit();
+                        .apply();
             }
         }
     }
@@ -582,12 +582,12 @@ public class SettingsActivity extends Activity
         int viewId = compoundButton.getId();
         SharedPreferences preferences = getSharedPreferences(PREFS_NAME, 0);
         if (viewId == R.id.mySound) {
-            preferences.edit().putBoolean("Sound", isChecked).commit();
+            preferences.edit().putBoolean("Sound", isChecked).apply();
             setVolumeControlStream(AudioManager.STREAM_MUSIC);
             return;
         }
         if (viewId == R.id.spinner1) {
-            preferences.edit().putBoolean("AlwaysOn", isChecked).commit();
+            preferences.edit().putBoolean("AlwaysOn", isChecked).apply();
             applyAlwaysOnSetting(this, isChecked);
         }
     }
@@ -677,7 +677,7 @@ public class SettingsActivity extends Activity
         editor.putInt("OrientationMode", mode);
         if (mode == 0) {
             editor.putInt("LockView", ActivityInfo.SCREEN_ORIENTATION_USER);
-            editor.commit();
+            editor.apply();
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
         } else if (mode == 1) {
             int lockedOrientation;
@@ -687,14 +687,14 @@ public class SettingsActivity extends Activity
                 lockedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
             }
             editor.putInt("LockView", lockedOrientation);
-            editor.commit();
+            editor.apply();
             setRequestedOrientation(lockedOrientation);
         } else if (mode == 2) {
             editor.putInt("LockView", ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
-            editor.commit();
+            editor.apply();
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         } else {
-            editor.commit();
+            editor.apply();
         }
     }
 
@@ -730,7 +730,7 @@ public class SettingsActivity extends Activity
         editor.putInt(PREF_KEY_TRIGGER, KEY_TRIGGER_ON_RELEASE);
         editor.putInt("Timeout", 0);
         editor.putBoolean(PREF_PENDING_RESET, true);
-        editor.commit();
+        editor.apply();
         finish();
     }
 }

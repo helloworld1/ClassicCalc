@@ -287,6 +287,9 @@ public class KeypadInput {
         @Override
         public boolean onKey(View view, int keyCode, KeyEvent keyEvent) {
             KeypadInput keypadInput = KeypadInput.this;
+            if (!keypadInput.calculatorActivity.isEngineReady()) {
+                return false;
+            }
             CalculatorMode mode = keypadInput.calculatorActivity.getCalculatorMode();
             int mappedKeyIndex;
             if (mode == CalculatorMode.CC_16C) {
@@ -353,6 +356,10 @@ public class KeypadInput {
                 } else {
                     keypadInput.isLogoPressed = true;
                 }
+                return;
+            }
+
+            if (!keypadInput.calculatorActivity.isEngineReady()) {
                 return;
             }
 
@@ -877,11 +884,6 @@ public class KeypadInput {
                     this.calculatorActivity.getCalculationThread().enqueueKey(keyIndex);
                 }
                 break;
-        }
-        synchronized (this.calculatorActivity.getCalculationThread()) {
-            if (keyIndex != 30) {
-                this.calculatorActivity.getCalculationThread().notify();
-            }
         }
     }
 

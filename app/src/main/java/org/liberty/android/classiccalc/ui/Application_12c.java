@@ -4,8 +4,23 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 
 public class Application_12c extends Application {
+
+    private static final ExecutorService STATE_IO_EXECUTOR =
+            Executors.newSingleThreadExecutor(new ThreadFactory() {
+                @Override
+                public Thread newThread(Runnable runnable) {
+                    return new Thread(runnable, "ClassicCalc-StateIO");
+                }
+            });
+
+    static ExecutorService getStateIoExecutor() {
+        return STATE_IO_EXECUTOR;
+    }
 
     private int startedActivityCount = 0;
 
