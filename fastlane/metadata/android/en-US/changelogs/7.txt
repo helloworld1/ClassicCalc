@@ -1,0 +1,4 @@
+- Added CC 16C Computer Scientist mode with HEX/DEC/OCT/BIN, 1–64 bit words, bitwise/shift ops, FLOAT mode, Quick Guide, and Program Editor support
+- New pure Java engine for all calculator modes (12C, 12CP, 15C, and 16C) with automatic state and program migration
+- Added hold-to-preview support for PREFIX, STATUS, MEM, and SHOW functions
+- New font-free rendering of 7-segment LCD digits directly on Canvas
