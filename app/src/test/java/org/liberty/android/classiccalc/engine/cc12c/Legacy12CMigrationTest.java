@@ -18,7 +18,7 @@ import org.liberty.android.classiccalc.engine.VoyagerEngine;
  * Verifies automatic lossless import of real 2,048-byte legacy {@code calc} state files into
  * {@link Engine12C}, including stack, LSTx, registers {@code R0..R10}, converted program memory,
  * {@code PC}, TVM, cash-flow counts {@code Nj}, flags, decimal separator, stack lift bit
- * ({@code 0x065 & 0x02}), round-trip native persistence, and {@code Pr Error} handling.
+ * ({@code 0x065 & 0x02}), round-trip VYGR persistence, and {@code Pr Error} handling.
  */
 public class Legacy12CMigrationTest {
 

@@ -9,8 +9,8 @@ import java.util.Arrays;
  * Pure-Canvas vector renderer for the 10-digit slanted 7-segment Voyager LCD, decimal/thousands
  * punctuation, leading minus annunciator, and CC 12C Platinum curved undo indicator.
  *
- * <p>Replaces external {@code .ttf} font assets while preserving exact glyph metrics, slant,
- * beveled segment joints, outer corner rounding, baseline alignment, and drop-shadow rendering.
+ * <p>Draws slanted 7-segment contours with beveled segment joints, outer corner rounding,
+ * baseline alignment, and drop-shadow rendering.
  */
 public final class LcdSegmentRenderer {
 

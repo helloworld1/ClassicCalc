@@ -170,7 +170,7 @@ public class Calculator extends Activity {
         return handleKeybuffer(command);
     }
 
-    // Called from native libcc12c.so via JNI (and delegated from bridge classes)
+    // Handles key buffer callbacks from the active VoyagerEngine
     private int handleKeybuffer(int command) {
         if (command == 0) {
             CalculationThread thread = this.calculationThread;
@@ -216,7 +216,7 @@ public class Calculator extends Activity {
         updateLcd(lcdText);
     }
 
-    // Called from native libcc12c.so via JNI (and delegated from bridge classes)
+    // Posts LCD updates from the active VoyagerEngine to the UI thread
     private void updateLcd(String lcdText) {
         Handler handler = this.lcdUpdateHandler;
         handler.sendMessage(Message.obtain(handler, 1, lcdText));

@@ -13,7 +13,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
 import static org.liberty.android.classiccalc.engine.voyager.VoyagerKeys.*;
 
 /**
- * 100% pure-Java, ROM-free implementation of the CC 12C Platinum Financial Calculator, supporting
+ * Pure-Java implementation of the CC 12C Platinum Financial Calculator, supporting
  * RPN and chain-algebraic ({@code ALG}) execution with 13-level parentheses, deferred-commit
  * {@code UNDO} / single-digit backspace, up to 81 dynamic cash flows, and 399-step keystroke
  * programming.

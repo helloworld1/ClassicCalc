@@ -10,7 +10,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerKeys;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
 
 /**
- * 100% pure-Java, ROM-free implementation of the 1982 CC 16C Computer Scientist calculator,
+ * Pure-Java implementation of the CC 16C Computer Scientist calculator,
  * reproducing hardware-accurate 1..64-bit integer bases, complement modes, shifts/rotates/masks,
  * double-precision multiply/divide, floating-point mode with conversions, 406-nibble shared pool,
  * hold-to-preview status/radix displays, native-speed programming, and legacy {@code calc16}

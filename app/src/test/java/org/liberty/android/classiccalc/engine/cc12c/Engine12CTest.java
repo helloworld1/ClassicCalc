@@ -16,7 +16,7 @@ import org.junit.rules.Timeout;
 import org.liberty.android.classiccalc.engine.VoyagerEngine;
 
 /**
- * Comprehensive unit test suite for the 100% pure-Java, ROM-free {@link Engine12C}
+ * Comprehensive unit test suite for the pure-Java {@link Engine12C}
  * covering BCD precision, display modes, stack lift and {@code LSTx}, math, errors, financial
  * solvers, calendar dates, statistics, dynamic program memory, {@code g PSE}, running-banner
  * interrupt, and multi-threaded hold-to-preview behavior.

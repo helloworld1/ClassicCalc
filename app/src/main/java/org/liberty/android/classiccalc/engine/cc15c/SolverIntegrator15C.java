@@ -7,7 +7,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerBcd;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerDisplay;
 
 /**
- * Clean-room implementation of CC 15C {@code f SOLVE} (secant / Illinois-bracketing root finder)
+ * Pure-Java implementation of CC 15C {@code f SOLVE} (secant / Illinois-bracketing root finder)
  * and {@code f ∫_y^x} (Kahan endpoint-singularity-safe transformed Romberg quadrature with
  * display-precision convergence and uncertainty estimate).
  */

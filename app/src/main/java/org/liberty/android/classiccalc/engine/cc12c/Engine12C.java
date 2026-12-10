@@ -8,7 +8,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerKeys;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
 
 /**
- * 100% pure-Java, ROM-free implementation of the 1981 CC 12C Financial Calculator,
+ * Pure-Java implementation of the CC 12C Financial Calculator,
  * reproducing original 10-digit BCD arithmetic, financial solvers, stack lift, dynamic
  * register/program memory sharing, hold-to-preview keys, and keystroke programming.
  */

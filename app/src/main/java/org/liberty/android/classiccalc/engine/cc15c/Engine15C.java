@@ -13,7 +13,7 @@ import org.liberty.android.classiccalc.engine.voyager.VoyagerStack;
 import org.liberty.android.classiccalc.engine.voyager.VoyagerStats2Var;
 
 /**
- * Pure-Java clean-room CC 15C engine built on shared {@code engine.voyager} primitives.
+ * Pure-Java CC 15C engine built on shared {@code engine.voyager} primitives.
  *
  * <p>Implements the complete CC 15C feature set (RPN stack, Complex mode {@code Flag 8}, Matrix
  * operations {@code A..E}, {@code f SOLVE}, {@code f ∫_y^x}, 2-variable statistics, {@code DSE}/

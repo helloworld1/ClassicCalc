@@ -17,12 +17,15 @@ android {
     buildTypes {
         release {
             minifyEnabled = false
+            vcsInfo {
+                include = false
+            }
         }
     }
 
     dependenciesInfo {
         includeInApk = false
-        includeInBundle = true
+        includeInBundle = false
     }
 
     androidComponents {
